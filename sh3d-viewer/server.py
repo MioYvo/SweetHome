@@ -62,16 +62,28 @@ IMAGE_MIME_TYPES = {
 }
 IMAGE_EXTENSIONS = frozenset(IMAGE_MIME_TYPES)
 MARKDOWN_EXTENSIONS = frozenset({".md", ".markdown"})
+PDF_EXTENSIONS = frozenset({".pdf"})
 SH3D_EXTENSIONS = frozenset({".sh3d"})
 WORKSPACE_IGNORED_NAMES = frozenset({
     ".git", ".svn", ".hg", "__pycache__", "node_modules", ".pytest_cache",
     ".mypy_cache", ".venv", "venv",
 })
-# 内部运行数据与第三方前端库不放进项目文件浏览器。
-WORKSPACE_IGNORED_PREFIXES = (
-    ("sh3d-viewer", "data"),
-    ("sh3d-viewer", "static", "vendor"),
-)
+# 给家人和设计师的只读预览只暴露交付物：3D 户型通过项目接口读取，
+# 这里仅公开展示效果图、最终图片、可阅读文档与报价 PDF；源码/中间图不公开。
+WORKSPACE_PUBLIC_ROOT_FILES = frozenset({
+    "户型图预览.png",
+    "家装设计需求.md",
+})
+WORKSPACE_PUBLIC_IMAGE_DIRS = frozenset({
+    "效果图",
+})
+WORKSPACE_PUBLIC_DOC_DIRS = frozenset({
+    "装修设计",
+})
+WORKSPACE_PUBLIC_QUOTE_FILES = frozenset({
+    "入住总花费预估.md",
+    "软装家具家电预算.md",
+})
 MAX_MARKDOWN_PREVIEW = 2 * 1024 * 1024
 
 
@@ -170,12 +182,66 @@ class Workspace:
         self.root = root.expanduser().resolve()
 
     def _ignored(self, parts: tuple[str, ...]) -> bool:
-        if any(part in WORKSPACE_IGNORED_NAMES for part in parts):
-            return True
-        for prefix in WORKSPACE_IGNORED_PREFIXES:
-            if len(parts) >= len(prefix) and parts[: len(prefix)] == prefix:
+        return any(part in WORKSPACE_IGNORED_NAMES for part in parts)
+
+    @staticmethod
+    def _is_public_file(parts: tuple[str, ...], path: Path) -> bool:
+        if not parts or not path.is_file():
+            return False
+        suffix = path.suffix.lower()
+        if len(parts) == 1:
+            return parts[0] in WORKSPACE_PUBLIC_ROOT_FILES
+        top = parts[0]
+        if top in WORKSPACE_PUBLIC_IMAGE_DIRS:
+            return suffix in IMAGE_EXTENSIONS
+        if top in WORKSPACE_PUBLIC_DOC_DIRS:
+            return suffix in MARKDOWN_EXTENSIONS
+        if top == "装修报价":
+            if len(parts) == 2:
+                if parts[1] in WORKSPACE_PUBLIC_QUOTE_FILES:
+                    return True
+                return suffix in PDF_EXTENSIONS
+            return suffix in PDF_EXTENSIONS
+        return False
+
+    def _dir_has_public_file(self, path: Path, parts: tuple[str, ...]) -> bool:
+        try:
+            children = list(path.iterdir())
+        except OSError:
+            return False
+        for child in children:
+            name = child.name
+            if child.is_symlink() or name.startswith(".") or name in WORKSPACE_IGNORED_NAMES:
+                continue
+            rel = parts + (name,)
+            if child.is_file() and self._is_public_file(rel, child):
+                return True
+            if child.is_dir() and self._is_public_directory(rel, child):
                 return True
         return False
+
+    def _is_public_directory(self, parts: tuple[str, ...], path: Path) -> bool:
+        if not parts or not path.is_dir():
+            return False
+        if len(parts) == 1:
+            if parts[0] in WORKSPACE_PUBLIC_IMAGE_DIRS:
+                return self._dir_has_public_file(path, parts)
+            if parts[0] in WORKSPACE_PUBLIC_DOC_DIRS or parts[0] == "装修报价":
+                return self._dir_has_public_file(path, parts)
+            return False
+        top = parts[0]
+        if top in WORKSPACE_PUBLIC_IMAGE_DIRS:
+            return self._dir_has_public_file(path, parts)
+        if top in WORKSPACE_PUBLIC_DOC_DIRS or top == "装修报价":
+            return self._dir_has_public_file(path, parts)
+        return False
+
+    def _is_public(self, parts: tuple[str, ...], path: Path) -> bool:
+        if not parts:
+            return True
+        if path.is_dir():
+            return self._is_public_directory(parts, path)
+        return self._is_public_file(parts, path)
 
     def _clean_parts(self, raw: str) -> tuple[str, ...]:
         value = (raw or "").strip().replace("\\", "/")
@@ -201,7 +267,7 @@ class Workspace:
             target.relative_to(self.root)
         except ValueError:
             raise ApiError(404, "文件不存在")
-        if not target.exists():
+        if not target.exists() or not self._is_public(parts, target):
             raise ApiError(404, "文件不存在")
         return parts, target
 
@@ -211,6 +277,8 @@ class Workspace:
         suffix = path.suffix.lower()
         if suffix in IMAGE_EXTENSIONS:
             return "image"
+        if suffix in PDF_EXTENSIONS:
+            return "pdf"
         if suffix in MARKDOWN_EXTENSIONS:
             return "markdown"
         if suffix in SH3D_EXTENSIONS:
@@ -249,8 +317,9 @@ class Workspace:
             rel = parts + (name,)
             if self._ignored(rel):
                 continue
-            if child.is_dir() or child.is_file():
-                result.append(child)
+            if not self._is_public(rel, child):
+                continue
+            result.append(child)
         result.sort(key=lambda item: (not item.is_dir(), item.name.casefold(), item.name))
         return result
 
@@ -566,9 +635,17 @@ class Handler(BaseHTTPRequestHandler):
     def _handle_api(self, path: str, query: str) -> None:
         if path == "/api/config":
             if self.command in ("GET", "HEAD"):
+                default_id = self.store.default_project_id()
+                default_name = ""
+                if default_id:
+                    try:
+                        default_name = str(self.store.load_meta(default_id).get("name") or "")
+                    except ApiError:
+                        default_id = ""
                 self._json(200, {
                     "maxUploadMb": MAX_UPLOAD // (1024 * 1024),
-                    "defaultProjectId": self.store.default_project_id(),
+                    "defaultProjectId": default_id,
+                    "defaultProjectName": default_name,
                     "workspaceName": self.workspace.root.name,
                 })
                 return
@@ -591,21 +668,28 @@ class Handler(BaseHTTPRequestHandler):
                 raw_path = params.get("path", [""])[0]
                 entry, file_path = self.workspace.raw_file(raw_path)
                 is_image = entry["kind"] == "image"
+                is_pdf = entry["kind"] == "pdf"
                 download = (params.get("download", ["0"])[0] or "0").lower() in ("1", "true", "yes", "on")
-                if not is_image and not download:
+                if not is_image and not is_pdf and not download:
                     raise ApiError(415, "该文件类型暂不支持在线预览，请下载查看")
                 if is_image:
                     content_type = IMAGE_MIME_TYPES.get(file_path.suffix.lower()) or "application/octet-stream"
+                elif is_pdf:
+                    content_type = "application/pdf"
                 else:
                     content_type = mimetypes.guess_type(entry["name"])[0] or "application/octet-stream"
-                headers = {"Content-Security-Policy": "default-src 'none'; sandbox"}
+                extra_headers = {}
+                if is_image:
+                    extra_headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+                elif is_pdf:
+                    extra_headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'self'"
                 self._send_file(
                     file_path,
                     content_type,
                     cache_control="private, max-age=0, must-revalidate",
                     download_name=entry["name"] if download else None,
                     inline_name=None if download else entry["name"],
-                    extra_headers=headers,
+                    extra_headers=extra_headers,
                 )
                 return
             raise ApiError(405, "不支持的请求方法")

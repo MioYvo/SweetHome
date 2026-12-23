@@ -3,7 +3,7 @@
 一个零外部 Python 依赖的轻量服务：用脚本把 Sweet Home 3D 的 `.sh3d` 文件上传到自己的服务器，打开服务器地址即可直接进入官方 Sweet Home 3D JS Viewer 查看 3D 户型。网页端的上传入口已关闭。
 
 - 负责**上传（脚本）、存储、3D 查看与项目文件只读预览**，不包含 2D 户型编辑。
-- 网页端“项目文件”页可只读浏览项目目录、预览图片和 Markdown 文档（含表格、代码块、任务列表），其他文件提供下载。
+- 网页端“项目文件”支持**目录树浏览**、按目录查看文件和**同目录上一个/下一个切换**（显示相邻文件名）；宽屏下目录树固定常驻左侧，窄屏自动堆叠到内容上方。可预览图片、Markdown 文档（含表格、代码块、任务列表）和 PDF 文件。
 - 首页默认打开服务器指定的 `.sh3d` 文件（未指定时打开最新上传的项目）。
 - 文件保存在服务端本地目录，不发送到任何第三方。
 - 3D 渲染使用随项目分发的 Sweet Home 3D JS Viewer（GPL-2.0，见 `static/vendor/sweethome3djsviewer/`）。
@@ -100,9 +100,9 @@ WantedBy=multi-user.target
 | `DELETE /api/projects/<id>` | 删除空间及文件 |
 | `GET /api/projects/<id>/file` | 给查看器内联读取 `.sh3d` |
 | `GET /api/projects/<id>/download` | 以附件形式下载原始 `.sh3d` |
-| `GET /api/workspace/tree` | 返回项目根目录树（仅目录，隐藏/忽略项已过滤） |
+| `GET /api/workspace/tree` | 返回公开白名单内的项目目录与文件树（隐藏/忽略项已过滤），供目录浏览使用 |
 | `GET /api/workspace/file?path=...` | 读取 Markdown 源文本（最大 2 MB），供前端渲染 |
-| `GET /api/workspace/raw?path=...` | 内联读取图片（`image/*`）；加 `download=1` 可下载任意支持的文件 |
+| `GET /api/workspace/raw?path=...` | 内联读取图片（`image/*`）与 PDF（`application/pdf`）；加 `download=1` 可下载任意支持的文件 |
 
 推荐直接使用 `upload.py`；手工调用接口示例：
 
@@ -123,7 +123,7 @@ sh3d-viewer/
 ├── data/                             # 运行时数据（已 gitignore）
 └── static/
     ├── index.html
-    ├── app.js                        # 路由、默认项目、列表、项目文件预览与查看器加载
+    ├── app.js                        # 路由、默认项目、目录树、图片/Markdown/PDF 预览与查看器加载
     ├── styles.css
     ├── favicon.svg
     └── vendor/
@@ -135,7 +135,7 @@ sh3d-viewer/
 
 - 需要支持 WebGL 的现代浏览器；建议桌面版 Chrome、Edge、Firefox 或 Safari。
 - 仅在线查看 3D 模型，不提供家具拖动、墙体编辑等 2D 编辑能力。
-- 项目文件预览为只读；Markdown 渲染禁用原始 HTML，仅图片读取相对项目路径，外部链接会在新窗口打开。
+- 项目文件预览为只读；图片与 Markdown 按目录树和同目录相邻文件切换，PDF 使用浏览器内置 PDF 查看器内嵌预览（不支持内嵌 PDF 的浏览器会显示新窗口打开入口）。Markdown 渲染禁用原始 HTML，仅图片读取相对项目路径，外部链接会在新窗口打开。
 - 单次 Markdown 预览最多读取 2 MB；超大文件请下载查看。
 - 极老旧或损坏的 `.sh3d` 文件可能无法解析；服务端上传时会校验 ZIP 内是否存在 `Home.xml`。
 - 查看器的移动端操作依赖其自带导航面板；触屏拖拽旋转在部分浏览器可能需要先点选画布。
