@@ -42,10 +42,37 @@ MIME_TYPES = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".bmp": "image/bmp",
     ".svg": "image/svg+xml",
     ".ico": "image/x-icon",
     ".txt": "text/plain; charset=utf-8",
 }
+
+IMAGE_MIME_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".bmp": "image/bmp",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+}
+IMAGE_EXTENSIONS = frozenset(IMAGE_MIME_TYPES)
+MARKDOWN_EXTENSIONS = frozenset({".md", ".markdown"})
+SH3D_EXTENSIONS = frozenset({".sh3d"})
+WORKSPACE_IGNORED_NAMES = frozenset({
+    ".git", ".svn", ".hg", "__pycache__", "node_modules", ".pytest_cache",
+    ".mypy_cache", ".venv", "venv",
+})
+# 内部运行数据与第三方前端库不放进项目文件浏览器。
+WORKSPACE_IGNORED_PREFIXES = (
+    ("sh3d-viewer", "data"),
+    ("sh3d-viewer", "static", "vendor"),
+)
+MAX_MARKDOWN_PREVIEW = 2 * 1024 * 1024
 
 
 class ApiError(Exception):
@@ -57,6 +84,20 @@ class ApiError(Exception):
 
 def utc_now() -> str:
     return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def ascii_filename_fallback(filename: str, default: str = "download") -> str:
+    """ASCII fallback for Content-Disposition; UTF-8 filename* carries the real name."""
+    name = Path(filename or "").name
+    suffix = Path(name).suffix
+    if not suffix or not re.fullmatch(r"[A-Za-z0-9._-]+", suffix):
+        suffix = ""
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(name).stem).strip("._-") or default
+    return f"{stem}{suffix}"
+
+
+def iso_from_timestamp(value: float) -> str:
+    return dt.datetime.fromtimestamp(value, dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def clean_filename(raw: str | None) -> str:
@@ -117,11 +158,142 @@ def inspect_sh3d(path: Path) -> dict:
     }
 
 
+class Workspace:
+    """Read-only access to the project directory tree.
+
+    Paths are always relative to the configured workspace root and are checked
+    again after resolving symlinks, so a file outside the project can never be
+    listed or served.
+    """
+
+    def __init__(self, root: Path):
+        self.root = root.expanduser().resolve()
+
+    def _ignored(self, parts: tuple[str, ...]) -> bool:
+        if any(part in WORKSPACE_IGNORED_NAMES for part in parts):
+            return True
+        for prefix in WORKSPACE_IGNORED_PREFIXES:
+            if len(parts) >= len(prefix) and parts[: len(prefix)] == prefix:
+                return True
+        return False
+
+    def _clean_parts(self, raw: str) -> tuple[str, ...]:
+        value = (raw or "").strip().replace("\\", "/")
+        if not value or value == ".":
+            return ()
+        if value.startswith("/") or "\x00" in value:
+            raise ApiError(400, "文件路径无效")
+        while value.startswith("./"):
+            value = value[2:]
+        parts = tuple(part for part in value.split("/") if part not in ("", "."))
+        if not parts:
+            return ()
+        if any(part == ".." or part.startswith(".") or "\x00" in part for part in parts):
+            raise ApiError(400, "文件路径无效")
+        if self._ignored(parts):
+            raise ApiError(404, "文件不存在")
+        return parts
+
+    def resolve(self, raw: str) -> tuple[tuple[str, ...], Path]:
+        parts = self._clean_parts(raw)
+        target = self.root.joinpath(*parts).resolve() if parts else self.root
+        try:
+            target.relative_to(self.root)
+        except ValueError:
+            raise ApiError(404, "文件不存在")
+        if not target.exists():
+            raise ApiError(404, "文件不存在")
+        return parts, target
+
+    def kind(self, path: Path) -> str:
+        if path.is_dir():
+            return "directory"
+        suffix = path.suffix.lower()
+        if suffix in IMAGE_EXTENSIONS:
+            return "image"
+        if suffix in MARKDOWN_EXTENSIONS:
+            return "markdown"
+        if suffix in SH3D_EXTENSIONS:
+            return "sh3d"
+        return "other"
+
+    def entry(self, parts: tuple[str, ...], path: Path) -> dict:
+        rel = "/".join(parts)
+        entry = {
+            "name": parts[-1] if parts else self.root.name,
+            "path": rel,
+            "type": "directory" if path.is_dir() else "file",
+            "kind": self.kind(path),
+        }
+        if entry["type"] == "file":
+            try:
+                info = path.stat()
+            except OSError:
+                raise ApiError(404, "文件不存在")
+            entry["size"] = info.st_size
+            entry["modifiedAt"] = iso_from_timestamp(info.st_mtime)
+        return entry
+
+    def _children(self, path: Path, parts: tuple[str, ...]) -> list[Path]:
+        try:
+            children = list(path.iterdir())
+        except OSError:
+            return []
+        result = []
+        for child in children:
+            if child.is_symlink():
+                continue
+            name = child.name
+            if name.startswith(".") or name in WORKSPACE_IGNORED_NAMES:
+                continue
+            rel = parts + (name,)
+            if self._ignored(rel):
+                continue
+            if child.is_dir() or child.is_file():
+                result.append(child)
+        result.sort(key=lambda item: (not item.is_dir(), item.name.casefold(), item.name))
+        return result
+
+    def _tree_dir(self, path: Path, parts: tuple[str, ...]) -> dict:
+        node = self.entry(parts, path)
+        node["children"] = [
+            self._tree_dir(child, parts + (child.name,)) if child.is_dir()
+            else self.entry(parts + (child.name,), child)
+            for child in self._children(path, parts)
+        ]
+        return node
+
+    def tree(self) -> dict:
+        return self._tree_dir(self.root, ())
+
+    def read_preview(self, raw: str) -> dict:
+        parts, path = self.resolve(raw)
+        if path.is_dir():
+            raise ApiError(400, "这是目录，不能作为文件读取")
+        entry = self.entry(parts, path)
+        if entry["kind"] == "markdown":
+            try:
+                with path.open("rb") as fh:
+                    data = fh.read(MAX_MARKDOWN_PREVIEW + 1)
+            except OSError:
+                raise ApiError(404, "文件不存在")
+            entry["truncated"] = len(data) > MAX_MARKDOWN_PREVIEW
+            entry["content"] = data[:MAX_MARKDOWN_PREVIEW].decode("utf-8-sig", errors="replace")
+        return entry
+
+    def raw_file(self, raw: str) -> tuple[dict, Path]:
+        parts, path = self.resolve(raw)
+        if path.is_dir():
+            raise ApiError(400, "这是目录，不能作为文件读取")
+        return self.entry(parts, path), path
+
+
 class Store:
     def __init__(self, data_dir: Path):
         self.data_dir = data_dir
         self.projects_dir = data_dir / "projects"
         self.tmp_dir = data_dir / "tmp"
+        self.default_path = data_dir / "default.json"
         self.projects_dir.mkdir(parents=True, exist_ok=True)
         self.tmp_dir.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
@@ -143,6 +315,33 @@ class Store:
         if not isinstance(meta, dict):
             raise ApiError(500, "项目信息损坏")
         return meta
+
+    def _read_default_id(self) -> str:
+        try:
+            data = json.loads(self.default_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return ""
+        project_id = data.get("projectId") if isinstance(data, dict) else ""
+        if isinstance(project_id, str) and PROJECT_ID_RE.match(project_id):
+            return project_id
+        return ""
+
+    def default_project_id(self) -> str:
+        """首页默认打开的项目：优先显式指定的 default.json，否则最新项目。"""
+        project_id = self._read_default_id()
+        if project_id:
+            pdir = self.projects_dir / project_id
+            if (pdir / "project.json").is_file() and (pdir / "home.sh3d").is_file():
+                return project_id
+        items = self.list_projects()
+        return items[0]["id"] if items else ""
+
+    def set_default_project(self, project_id: str) -> None:
+        self.load_meta(project_id)
+        with self.lock:
+            tmp_path = self.default_path.with_suffix(".tmp")
+            tmp_path.write_text(json.dumps({"projectId": project_id}, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp_path, self.default_path)
 
     def list_projects(self) -> list[dict]:
         items: list[dict] = []
@@ -193,14 +392,17 @@ class Store:
             raise ApiError(404, "项目不存在")
         with self.lock:
             shutil.rmtree(pdir, ignore_errors=True)
+            if self._read_default_id() == project_id:
+                self.default_path.unlink(missing_ok=True)
 
 
 class ViewerServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, addr, handler, store: Store, auth_user: str = "", auth_password: str = ""):
+    def __init__(self, addr, handler, store: Store, workspace: Workspace, auth_user: str = "", auth_password: str = ""):
         self.store = store
+        self.workspace = workspace
         self.auth_user = auth_user
         self.auth_password = auth_password
         super().__init__(addr, handler)
@@ -214,6 +416,10 @@ class Handler(BaseHTTPRequestHandler):
     @property
     def store(self) -> Store:
         return self.server.store  # type: ignore[attr-defined]
+
+    @property
+    def workspace(self) -> Workspace:
+        return self.server.workspace  # type: ignore[attr-defined]
 
     # ---------- low-level response helpers ----------
     def log_message(self, fmt: str, *args) -> None:
@@ -261,6 +467,7 @@ class Handler(BaseHTTPRequestHandler):
         cache_control: str = "no-cache",
         download_name: str | None = None,
         inline_name: str | None = None,
+        extra_headers: dict[str, str] | None = None,
     ) -> None:
         try:
             stat = path.stat()
@@ -271,12 +478,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(stat.st_size))
         self.send_header("Cache-Control", cache_control)
+        for key, value in (extra_headers or {}).items():
+            self.send_header(key, value)
         if download_name:
             quoted = urllib.parse.quote(download_name, safe="")
-            self.send_header("Content-Disposition", f"attachment; filename=\"download.sh3d\"; filename*=UTF-8''{quoted}")
+            fallback = ascii_filename_fallback(download_name)
+            self.send_header("Content-Disposition", f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quoted}")
         elif inline_name:
             quoted = urllib.parse.quote(inline_name, safe="")
-            self.send_header("Content-Disposition", f"inline; filename=\"home.sh3d\"; filename*=UTF-8''{quoted}")
+            fallback = ascii_filename_fallback(inline_name, "view")
+            self.send_header("Content-Disposition", f"inline; filename=\"{fallback}\"; filename*=UTF-8''{quoted}")
         self.end_headers()
         if self.command == "HEAD":
             return
@@ -355,7 +566,47 @@ class Handler(BaseHTTPRequestHandler):
     def _handle_api(self, path: str, query: str) -> None:
         if path == "/api/config":
             if self.command in ("GET", "HEAD"):
-                self._json(200, {"maxUploadMb": MAX_UPLOAD // (1024 * 1024)})
+                self._json(200, {
+                    "maxUploadMb": MAX_UPLOAD // (1024 * 1024),
+                    "defaultProjectId": self.store.default_project_id(),
+                    "workspaceName": self.workspace.root.name,
+                })
+                return
+            raise ApiError(405, "不支持的请求方法")
+        if path == "/api/workspace/tree":
+            if self.command in ("GET", "HEAD"):
+                self._json(200, {"workspace": self.workspace.tree()})
+                return
+            raise ApiError(405, "不支持的请求方法")
+        if path == "/api/workspace/file":
+            if self.command in ("GET", "HEAD"):
+                params = urllib.parse.parse_qs(query, keep_blank_values=True)
+                raw_path = params.get("path", [""])[0]
+                self._json(200, {"file": self.workspace.read_preview(raw_path)})
+                return
+            raise ApiError(405, "不支持的请求方法")
+        if path == "/api/workspace/raw":
+            if self.command in ("GET", "HEAD"):
+                params = urllib.parse.parse_qs(query, keep_blank_values=True)
+                raw_path = params.get("path", [""])[0]
+                entry, file_path = self.workspace.raw_file(raw_path)
+                is_image = entry["kind"] == "image"
+                download = (params.get("download", ["0"])[0] or "0").lower() in ("1", "true", "yes", "on")
+                if not is_image and not download:
+                    raise ApiError(415, "该文件类型暂不支持在线预览，请下载查看")
+                if is_image:
+                    content_type = IMAGE_MIME_TYPES.get(file_path.suffix.lower()) or "application/octet-stream"
+                else:
+                    content_type = mimetypes.guess_type(entry["name"])[0] or "application/octet-stream"
+                headers = {"Content-Security-Policy": "default-src 'none'; sandbox"}
+                self._send_file(
+                    file_path,
+                    content_type,
+                    cache_control="private, max-age=0, must-revalidate",
+                    download_name=entry["name"] if download else None,
+                    inline_name=None if download else entry["name"],
+                    extra_headers=headers,
+                )
                 return
             raise ApiError(405, "不支持的请求方法")
         if path == "/api/projects":
@@ -433,7 +684,10 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(413, f"文件过大，最大支持 {MAX_UPLOAD // (1024 * 1024)} MB")
             if remaining != 0:
                 raise ApiError(400, "上传不完整")
+            make_default = (self.headers.get("X-Set-Default") or "").strip().lower() in ("1", "true", "yes", "on")
             meta = self.store.save_upload(tmp_path, name)
+            if make_default:
+                self.store.set_default_project(meta["id"])
             self._json(201, {"project": meta})
         finally:
             try:
@@ -469,6 +723,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--host", default=os.environ.get("SH3D_HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("SH3D_PORT", "8080")))
     parser.add_argument("--data-dir", default=os.environ.get("SH3D_DATA_DIR", str(APP_DIR / "data")))
+    parser.add_argument(
+        "--workspace-root",
+        default=os.environ.get("SH3D_WORKSPACE_ROOT", str(APP_DIR.parent)),
+        help="供项目文件浏览器只读访问的项目根目录（默认 sh3d-viewer 的上级目录）",
+    )
     return parser.parse_args()
 
 
@@ -476,14 +735,16 @@ def main() -> None:
     args = parse_args()
     data_dir = Path(args.data_dir).expanduser().resolve()
     store = Store(data_dir)
+    workspace = Workspace(Path(args.workspace_root))
     auth_user = os.environ.get("SH3D_AUTH_USER", "")
     auth_password = os.environ.get("SH3D_AUTH_PASSWORD", "")
     if bool(auth_user) != bool(auth_password):
         sys.stderr.write("警告：SH3D_AUTH_USER 与 SH3D_AUTH_PASSWORD 需要同时设置，当前未启用登录认证\n")
         auth_user = auth_password = ""
-    httpd = ViewerServer((args.host, args.port), Handler, store, auth_user, auth_password)
+    httpd = ViewerServer((args.host, args.port), Handler, store, workspace, auth_user, auth_password)
     print(f"SH3D Viewer listening on http://{args.host}:{args.port}/", flush=True)
     print(f"Data directory: {data_dir}", flush=True)
+    print(f"Workspace root: {workspace.root}", flush=True)
     if auth_user:
         print("HTTP Basic Auth: enabled", flush=True)
     try:

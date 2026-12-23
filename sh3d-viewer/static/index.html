@@ -26,7 +26,8 @@
     </a>
     <div class="topbar-meta">
       <span class="privacy-pill"><i></i>本地私有存储</span>
-      <a class="topbar-link" href="#/">空间档案</a>
+      <a class="topbar-link" id="nav-library" href="#/">空间档案</a>
+      <a class="topbar-link" id="nav-files" href="#/files">项目文件</a>
     </div>
   </header>
 
@@ -35,42 +36,12 @@
       <div class="hero-copy">
         <p class="eyebrow"><span>SWEET HOME 3D</span><i></i><span>ONLINE VIEWER</span></p>
         <h1 id="hero-title">把户型文件<br>变成<span>可旋转</span>的空间</h1>
-        <p class="hero-lead">上传一个 <code>.sh3d</code> 文件，直接在浏览器里进入 3D 视图。拖动旋转、滚轮缩放，像绕着新家走一圈。</p>
+        <p class="hero-lead">服务器上的 <code>.sh3d</code> 文件会作为首页直接打开。在浏览器里拖动旋转、滚轮缩放，像绕着新家走一圈。</p>
         <ul class="feature-list" aria-label="功能特点">
-          <li><span>01</span>拖拽即传</li>
+          <li><span>01</span>打开即看</li>
           <li><span>02</span>浏览器 3D</li>
           <li><span>03</span>文件留在本机</li>
         </ul>
-      </div>
-
-      <div class="upload-shell">
-        <div class="upload-decoration" aria-hidden="true"></div>
-        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-controls="file-input" aria-describedby="upload-hint">
-          <div class="dropzone-icon" aria-hidden="true">
-            <svg viewBox="0 0 48 48" fill="none">
-              <path d="M24 32V10m0 0-7.5 7.5M24 10l7.5 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M10 29v5.5A4.5 4.5 0 0 0 14.5 39h19a4.5 4.5 0 0 0 4.5-4.5V29" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div class="dropzone-copy">
-            <strong>把 .sh3d 拖到这里</strong>
-            <span id="upload-hint">或者 <button type="button" id="choose-button" class="text-button">选择文件</button></span>
-          </div>
-          <div class="dropzone-rule"><span>支持 Sweet Home 3D 5.3+ 保存的文件</span></div>
-          <input id="file-input" type="file" accept=".sh3d,application/zip,application/octet-stream" hidden>
-        </div>
-        <div id="upload-progress" class="upload-progress" hidden>
-          <div class="upload-progress-head">
-            <span id="upload-file-name">正在上传…</span>
-            <span id="upload-percent">0%</span>
-          </div>
-          <div class="progress-track"><i id="upload-bar"></i></div>
-          <p>正在把文件安全保存到当前服务器</p>
-        </div>
-        <p class="upload-footnote">
-          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" stroke="currentColor"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" stroke="currentColor" stroke-linecap="round"/></svg>
-          单个文件最大 <span id="max-upload-label">200 MB</span>，仅保存在此服务端，不会上传到第三方。
-        </p>
       </div>
     </section>
 
@@ -94,7 +65,7 @@
         </div>
         <div>
           <strong>还没有空间档案</strong>
-          <p>上传第一个 <code>.sh3d</code> 文件，它会出现在这里。</p>
+          <p>请通过项目里的上传脚本推送 <code>.sh3d</code> 文件到服务器。</p>
         </div>
       </div>
 
@@ -151,6 +122,18 @@
         </div>
       </div>
 
+      <aside id="viewer-minimap" class="viewer-minimap" aria-label="漫游小地图" hidden>
+        <div class="minimap-head">
+          <span class="minimap-title">漫游地图</span>
+          <span id="minimap-bearing" class="minimap-bearing">朝南</span>
+        </div>
+        <canvas id="minimap-canvas" class="minimap-canvas" width="352" height="284" aria-label="当前位置与视线方向"></canvas>
+        <div class="minimap-foot" aria-hidden="true">
+          <span><i class="minimap-dot"></i>当前位置</span>
+          <span><i class="minimap-cone"></i>视线方向</span>
+        </div>
+      </aside>
+
       <div class="viewer-badge"><i></i>在线 3D</div>
       <div class="viewer-hint">
         <span><kbd>拖动</kbd> 旋转</span>
@@ -158,6 +141,29 @@
         <span><kbd>空格</kbd> 切换俯视 / 漫游</span>
       </div>
     </div>
+  </main>
+
+  <main id="files-view" class="view files-view" hidden>
+    <aside class="files-sidebar" aria-label="项目目录">
+      <div class="files-sidebar-head">
+        <div>
+          <p class="section-kicker">PROJECT FILES</p>
+          <h2>项目文件</h2>
+          <p id="files-root-name" class="files-root-name">—</p>
+        </div>
+        <button type="button" id="files-refresh" class="icon-button files-refresh" title="刷新目录" aria-label="刷新目录">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15.7 8.2A6 6 0 1 0 16 11M15.7 8.2V4.5m0 3.7h-3.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <nav id="files-tree" class="files-tree" aria-label="项目目录树"></nav>
+      <p class="files-sidebar-note">只读预览 · 目录 / 图片 / Markdown</p>
+    </aside>
+    <section class="files-main" aria-label="项目文件内容">
+      <div class="files-toolbar">
+        <nav id="files-breadcrumb" class="files-breadcrumb" aria-label="当前位置"></nav>
+      </div>
+      <div id="files-content" class="files-content"></div>
+    </section>
   </main>
 
   <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
@@ -175,7 +181,7 @@
   </dialog>
 
   <noscript>
-    <div class="noscript">需要启用 JavaScript 才能上传并查看 .sh3d 文件。</div>
+    <div class="noscript">需要启用 JavaScript 才能查看 .sh3d 文件。</div>
   </noscript>
 </body>
 </html>
