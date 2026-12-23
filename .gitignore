@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+
+# Runtime data for the local SH3D viewer
+sh3d-viewer/data/
+sh3d-viewer/.cache/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+*.swp
