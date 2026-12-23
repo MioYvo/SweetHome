@@ -353,6 +353,11 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
     def _handle_api(self, path: str, query: str) -> None:
+        if path == "/api/config":
+            if self.command in ("GET", "HEAD"):
+                self._json(200, {"maxUploadMb": MAX_UPLOAD // (1024 * 1024)})
+                return
+            raise ApiError(405, "不支持的请求方法")
         if path == "/api/projects":
             if self.command == "GET":
                 self._json(200, {"projects": self.store.list_projects()})
@@ -401,6 +406,8 @@ class Handler(BaseHTTPRequestHandler):
         if length <= 0:
             raise ApiError(400, "上传内容为空")
         if length > MAX_UPLOAD:
+            # The request body is not consumed, so close this connection after replying.
+            self.close_connection = True
             raise ApiError(413, f"文件过大，最大支持 {MAX_UPLOAD // (1024 * 1024)} MB")
 
         name = clean_filename(self.headers.get("X-File-Name"))
@@ -422,6 +429,7 @@ class Handler(BaseHTTPRequestHandler):
                     out.write(chunk)
                     remaining -= len(chunk)
             if oversized:
+                self.close_connection = True
                 raise ApiError(413, f"文件过大，最大支持 {MAX_UPLOAD // (1024 * 1024)} MB")
             if remaining != 0:
                 raise ApiError(400, "上传不完整")
@@ -448,7 +456,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(404, "页面不存在")
         suffix = candidate.suffix.lower()
         ctype = MIME_TYPES.get(suffix) or mimetypes.guess_type(str(candidate))[0] or "application/octet-stream"
-        if rel.startswith("/vendor/") or candidate.name != "index.html" and suffix in (".js", ".css"):
+        if rel.startswith("/vendor/"):
             cache = "public, max-age=86400"
         else:
             cache = "no-cache"
