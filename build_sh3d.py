@@ -78,6 +78,8 @@ FLOOR_BASE = 'FFA99C8A'
 STONE_LIGHT = 'FFE4E1D9'  # IKEA light stone-effect worktop (SÄLJAN / EKBACKEN family)
 JD_TOP = 'FFF1EDE4'       # JD Jingzao cream-white rock slab table top
 JD_TAUPE = 'FFB8A58F'     # JD Jingzao greige upholstered dining chair
+JD_BED_BEIGE = 'FFD6C1A5'   # JD 0-glue bed: warm cream/light-beige wood-look headboard & frame
+JD_BEDSIDE_WHITE = 'FFF2ECE2'  # JD white two-drawer bedside table
 FLOOR_TEX_FILE = 'floor_warm_wood_tile.png'
 FLOOR_TEX_NAME = '暖灰哑光木纹砖'
 
@@ -394,6 +396,23 @@ def custom_icon(key):
         c.rrect(52, 44, 104, 70, 6, white, edge)
         for y in (78, 96, 112):
             c.rect(40, y, 116, y + 2, _rgba('#b9aa93'))
+    elif key == 'blank':
+        # transparent plan icon for composite/modeled sub-parts
+        pass
+    elif key == 'jd_bed':
+        wood = _rgba('#d6c1a5'); edge = _rgba('#aa9478'); white = _rgba('#f5f3ef')
+        c.rrect(10, 2, 118, 126, 4, wood, edge)
+        c.rrect(18, 8, 110, 122, 3, white, edge)
+        c.rrect(22, 12, 62, 32, 5, _rgba('#ffffff'), _rgba('#c9c2b6'))
+        c.rrect(66, 12, 106, 32, 5, _rgba('#ffffff'), _rgba('#c9c2b6'))
+        c.rect(18, 86, 110, 122, _rgba('#8e9c88'))
+        c.rect(10, 2, 118, 10, edge)
+    elif key == 'jd_bedside':
+        white = _rgba('#f2ece2'); edge = _rgba('#c6bba9'); dark = _rgba('#3f4140')
+        c.rrect(18, 22, 110, 108, 10, white, edge)
+        c.rect(18, 96, 30, 106, dark); c.rect(98, 96, 110, 106, dark)
+        c.rect(22, 50, 106, 52, edge)
+        c.rrect(34, 60, 94, 74, 3, _rgba('#faf7f0'), edge)
     elif key == 'malm_bed':
         white = _rgba('#f5f3ef'); edge = _rgba('#c9c2b6'); sage = _rgba('#8e9c88')
         c.rrect(10, 2, 118, 126, 4, white, edge)
@@ -778,6 +797,48 @@ def make_custom_models():
     m.box(6, 72, 55, 65, -90, -64)                       # pillow B
     m.box(-90, 90, 55, 59, -20, 98)                      # duvet
     models['ikea_malm_bed'] = (m.obj(), 'malm_bed')
+
+    # JD Jingzao 0-glue bed frame + padded headboard: outer 184 x 225 x 111, head at -Z
+    # mattress spans local z -87.5..112.5 (200 cm), headboard occupies -112.5..-87.5
+    m = Mesh()
+    # padded headboard back panel and three soft channel sections
+    m.box(-92, 92, 8, 111, -112.5, -107.0)
+    for x0, x1 in ((-88, -29.6), (-28.8, 28.8), (29.6, 88)):
+        m.box(x0, x1, 25, 108, -110.0, -88.0)
+    m.box(-92, 92, 109, 111, -111.0, -87.5)              # top cap
+    # two side rails, foot rail and supporting legs
+    m.box(-92, -86, 13, 28, -88, 112.5)                  # side rail W
+    m.box(86, 92, 13, 28, -88, 112.5)                    # side rail E
+    m.box(-92, 92, 13, 28, 109.5, 112.5)                 # foot rail
+    for xx in (-84, 84):
+        for zz in (-100, 108):
+            m.box(xx - 2.5, xx + 2.5, 0, 13, zz - 2.5, zz + 2.5)
+    m.box(-84, 84, 20, 25, -88, 110)                     # centre support beam
+    # 13 longitudinal wood slats
+    for i in range(-6, 7):
+        cx = i * 13.5
+        m.box(cx - 5.5, cx + 5.5, 25, 28, -88, 109.5)
+    models['jd_zero_glue_bed'] = (m.obj(), 'jd_bed')
+
+    # 20 cm latex/spring mattress + pillows + duvet relative to frame top (elevation 28)
+    m = Mesh()
+    m.box(-90, 90, 0, 20, -100, 100)                     # mattress (200 cm long, 20 cm thick)
+    m.box(-84, -2, 20, 31, -96, -58)                     # pillow W
+    m.box(2, 84, 20, 31, -96, -58)                       # pillow E
+    m.box(-90, 90, 20, 24, -48, 100)                     # duvet
+    m.box(-90, 90, 24, 27, -48, -30)                     # folded duvet edge
+    models['jd_bedding'] = (m.obj(), 'blank')
+
+    # JD white two-drawer bedside table: 45 x 36 x 45, front +Z
+    m = Mesh()
+    for xx in (-19, 19):
+        for zz in (-14, 14):
+            m.box(xx - 2, xx + 2, 0, 3, zz - 2, zz + 2)
+    m.box(-22.5, 22.5, 3, 43.5, -18, 15.5)               # rounded-look body
+    m.box(-22.5, 22.5, 42, 45, -18, 18)                  # top
+    m.box(-21.2, 21.2, 4.5, 22.5, 15.5, 17.2)            # lower drawer
+    m.box(-21.2, 21.2, 24.0, 41.5, 15.5, 17.2)           # upper drawer
+    models['jd_bedside_white'] = (m.obj(), 'jd_bedside')
 
     # IKEA MALM dresser: 120 x 41 x 78, 6 drawers, front +Z
     m = Mesh()
@@ -1283,21 +1344,22 @@ for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
 # 主卫门改到主卧北墙后，重新组织主卧：床头靠西墙，衣柜在东墙南段，
 # 梳妆台移到东墙北段，彻底让出南窗和窗帘位置。
 piece('wardrobe', '大衣柜', 1084.9, 766, 185, 60, 230, V, color=WARM_WHITE)
-custom_piece('ikea_malm_bed', 'MALM高架床（带4储物盒）', 939.8, 735, 196, 209, 100, 3 * V,
-             color=WARM_WHITE)
-piece('bedsideTable', 'SONGESAND床头柜N', 879.2, 642, 42, 40, 55, 3 * V, color=WARM_WHITE)
-piece('bedsideTable', 'SONGESAND床头柜S', 879.2, 828, 42, 40, 55, 3 * V, color=WARM_WHITE)
-custom_piece('prim_box', 'SONGESAND床头柜台面N', 879.2, 642, 44, 42, 2, 3 * V,
-             color=OAK, elevation=55, icon_key='flat_#d8cbb8')
-custom_piece('prim_box', 'SONGESAND床头柜台面S', 879.2, 828, 44, 42, 2, 3 * V,
-             color=OAK, elevation=55, icon_key='flat_#d8cbb8')
-piece('lamp', 'TÄRNABY床头灯N', 879.2, 642, 25, 25, 32, 0, elevation=57, color=CHARCOAL)
-piece('lamp', 'TÄRNABY床头灯S', 879.2, 828, 25, 25, 32, 0, elevation=57, color=CHARCOAL)
+# 主卧换京东京造0胶床1.8×2m（单床+床头柜×2）：外径184×225×111，床头靠西墙
+custom_piece('jd_zero_glue_bed', '京东京造0胶床1.8×2m', 945.573, 735, 184, 225, 111, 3 * V,
+             color=JD_BED_BEIGE)
+custom_piece('jd_bedding', '京东京造乳胶床垫+床品', 954.547, 735, 180, 200, 31, 3 * V,
+             color=WARM_WHITE, elevation=28)
+custom_piece('jd_bedside_white', '京东京造白色床头柜N', 877.734, 642, 45, 36, 45, 3 * V,
+             color=JD_BEDSIDE_WHITE)
+custom_piece('jd_bedside_white', '京东京造白色床头柜S', 877.734, 828, 45, 36, 45, 3 * V,
+             color=JD_BEDSIDE_WHITE)
+piece('lamp', 'TÄRNABY床头灯N', 877.734, 642, 25, 25, 32, 0, elevation=45, color=CHARCOAL)
+piece('lamp', 'TÄRNABY床头灯S', 877.734, 828, 25, 25, 32, 0, elevation=45, color=CHARCOAL)
 custom_piece('ikea_malm_dresser', 'MALM六屉梳妆台', 1091.7, 615, 120, 41, 78, V,
              color=WARM_WHITE)
 piece('chair2', 'SANDSBERG梳妆椅', 1059.4, 615, 45, 45, 76, 3 * V, color=SAGE)
-custom_piece('prim_box', 'MALM床尾搭毯', 992, 735, 160, 50, 2.5, V,
-             color=SAGE, elevation=59, icon_key='flat_#8e9c88')
+custom_piece('prim_box', '主卧床尾搭毯', 1003.5, 735, 160, 50, 2.5, V,
+             color=SAGE, elevation=52, icon_key='flat_#8e9c88')
 wall_ac('主卧壁挂空调', 864.807, 815.5, 3 * V)
 # 主卧窗帘（窗帘盒装在护栏内侧）、吸顶灯
 curtain_set('主卧', 978, 196, 48, 'FFAEBBA8')
