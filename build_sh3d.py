@@ -1479,31 +1479,31 @@ wall_ac('电竞房壁挂空调', 355, 772.5, 3 * V)
 
 # --- Gaming room lighting plan (already confirmed; see 电竞房.md) ---
 # 1) 4000K full-spectrum ceiling light at the main room center (not over the monitors).
-custom_piece('prim_cyl', '全光谱吸顶灯（4000K·可调光）', 464.3, 704.0, 45, 45, 5, 0,
+custom_piece('prim_cyl', '电竞房全光谱吸顶灯（40cm·可换光源）', 464.3, 704.0, 40, 40, 5, 0,
              color='FFF7F4EC', elevation=275, icon_key='disc_#f7f4ec')
-custom_piece('prim_cyl', '吸顶灯柔光罩', 464.3, 704.0, 38, 38, 1, 0,
+custom_piece('prim_cyl', '电竞房吸顶灯柔光罩', 464.3, 704.0, 34, 34, 1, 0,
              color='FFFFFBF2', elevation=274, icon_key='disc_#fffbf2')
 # 2) 4000K screen bars on the top edge of each 27-inch monitor, plus diffuser strip.
 for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
-    custom_piece('prim_box', f'屏幕挂灯（{label}·4000K）', 363.2, cy, 50, 5, 2, 3 * V,
+    custom_piece('prim_box', f'屏幕挂灯（{label}·USB-C 4000K）', 363.2, cy, 50, 5, 2, 3 * V,
                  color=CHARCOAL, elevation=111, icon_key='flat_#3f4140')
     custom_piece('prim_box', f'屏幕挂灯发光面（{label}）', 363.2, cy, 46, 1.2, 0.4, 3 * V,
                  color='FFFFF3DF', elevation=110.6, icon_key='flat_#fff3df')
 # 3) Hidden 3000K LED strips under the two west desk shelves, near the wall.
 for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
-    custom_piece('prim_box', f'桌上层板灯带（{label}·3000K）', 355.0 + 1.5 / S, cy, 100, 2, 1.2, 3 * V,
+    custom_piece('prim_box', f'桌上层板灯带（{label}·24V 3000K）', 355.0 + 1.5 / S, cy, 100, 2, 1.2, 3 * V,
                  color='FFE8C6A0', elevation=176.8, icon_key='flat_#e8c6a0')
 # 4) Hidden 3000K LED strip under the lower sofa shelf on the east wall.
-custom_piece('prim_box', '沙发层板灯带（3000K）', 573.6 - 1.5 / S, SOFA_SHELF_Y, 160, 2, 1.2, V,
+custom_piece('prim_box', '沙发层板灯带（24V 3000K）', 573.6 - 1.5 / S, SOFA_SHELF_Y, 160, 2, 1.2, V,
              color='FFE8C6A0', elevation=148.8, icon_key='flat_#e8c6a0')
 # 5) Entry motion-sensor wall light above the door; keeps door swing and walkway clear.
-custom_piece('prim_box', '门廊感应灯（3000–3500K）', 530.5, 533.0 + 1.5 / S, 30, 3, 5, 0,
+custom_piece('prim_box', '门廊感应灯（3000–3500K·USB-C/DC）', 530.5, 533.0 + 1.5 / S, 30, 3, 5, 0,
              color='FFF0E4D0', elevation=225, icon_key='flat_#f0e4d0')
 custom_piece('prim_box', '门廊感应灯头', 530.5, 533.0 + 3.0 / S, 4, 1, 2, 0,
              color=CHARCOAL, elevation=227, icon_key='flat_#3f4140')
 # 6) Optional low-saturation RGBWW bias strips behind monitors on the desk rear edge.
 for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
-    custom_piece('prim_box', f'显示器背面氛围灯带（{label}·RGBWW可选）', 355.0 + 1.8 / S, cy, 120, 1.2, 1.2, 3 * V,
+    custom_piece('prim_box', f'显示器背面氛围灯带（{label}·24V RGBWW可选）', 355.0 + 1.8 / S, cy, 120, 1.2, 1.2, 3 * V,
                  color='FF8FB9AD', elevation=75.0, icon_key='flat_#8fb9ad')
 
 # ----------------------------- 主卧 / Bedroom A --------------------------------
@@ -1531,9 +1531,9 @@ custom_piece('prim_box', '主卧床尾搭毯', 967.728, 735, 160, 50, 2.5, V,
 wall_ac('主卧壁挂空调', 864.807, 815.5, 3 * V)
 # 主卧窗帘（窗帘盒装在护栏内侧）、吸顶灯
 curtain_set('主卧', 978, 196, 48, 'FFAEBBA8')
-custom_piece('prim_cyl', '主卧吸顶灯（全光谱）', 985.5, 711, 50, 50, 5, 0,
+custom_piece('prim_cyl', '主卧全光谱吸顶灯（40cm·可换光源）', 985.5, 711, 40, 40, 5, 0,
              color='FFF7F4EC', elevation=273, icon_key='disc_#f7f4ec')
-custom_piece('prim_cyl', '主卧吸顶灯柔光罩', 985.5, 711, 42, 42, 1, 0,
+custom_piece('prim_cyl', '主卧吸顶灯柔光罩', 985.5, 711, 34, 34, 1, 0,
              color='FFFFFBF2', elevation=272.4, icon_key='disc_#fffbf2')
 
 # ----------------------------- 玄关 / 客厅 / 餐厅 ------------------------------
@@ -1614,9 +1614,9 @@ for name, px, py, pw, pd, ang in (
 ):
     custom_piece('prim_box', f'客厅吊顶灯槽（{name}·3000K）', px, py, pw, pd, 1.2, ang,
                  color='FFF2D6AC', elevation=263, icon_key='flat_#f2d6ac')
-custom_piece('prim_cyl', '客厅全光谱吸顶灯', cx_live, cy_live, 80, 80, 5, 0,
+custom_piece('prim_cyl', '客厅全光谱吸顶灯（90cm·可换光源）', cx_live, cy_live, 90, 90, 5, 0,
              color='FFF7F4EC', elevation=272, icon_key='disc_#f7f4ec')
-custom_piece('prim_cyl', '客厅吸顶灯柔光罩', cx_live, cy_live, 70, 70, 1, 0,
+custom_piece('prim_cyl', '客厅吸顶灯柔光罩', cx_live, cy_live, 80, 80, 1, 0,
              color='FFFFFBF2', elevation=271.4, icon_key='disc_#fffbf2')
 
 # dining — JD Jingzao 1.4m rock-slab table with 4 upholstered chairs (1 table 4 chairs)
@@ -1683,7 +1683,7 @@ custom_piece('prim_box', '厨房台面（东墙延伸）', 1169.464, 355.536, 23
 # slim oak shelf + 3000K LED strip above the east worktop (no wall cabinets)
 custom_piece('prim_box', '厨房操作隔板（东墙）', 1184.54, 350.0, 132, 18, 3, V,
              color=OAK, elevation=150, icon_key='flat_#d8cbb8')
-custom_piece('prim_box', '厨房LED灯带（3000K）', 1180.0, 350.0, 124, 3.2, 1.4, V,
+custom_piece('prim_box', '厨房LED灯带（24V 3000K）', 1180.0, 350.0, 124, 3.2, 1.4, V,
              color='FFF2D6AC', elevation=148.5, icon_key='flat_#f2d6ac')
 # east return: sink at the corner end, then dishwasher, then oven/microwave tower
 piece('sink', '水槽', 1170.182, 299.788, 80, 58, 105.72, V, color=CHARCOAL)
@@ -1759,6 +1759,34 @@ piece('toiletUnit', '马桶A', 1034, 418.9, 42, 68, 62, 0)
 wall_mirror('卫生间A', 954.807, 443, 3 * V, 62, 72, 105)
 custom_piece('prim_box', '卫生间地垫A', 1036, 480, 46, 28, 1, 0,
              color=SAGE, elevation=0, icon_key='flat_#8e9c88')
+
+# ----------------------------- 全屋通用灯具 --------------------------------
+# 吸顶灯统一可换光源；筒灯/射灯统一 75mm 开孔 + GU10；灯带统一 24V 10mm 标准段。
+# 宠物房吸顶灯（40cm）避开天花板猫爬架。
+custom_piece('prim_cyl', '宠物房全光谱吸顶灯（40cm·可换光源）', 360, 315, 40, 40, 5, 0,
+             color='FFF7F4EC', elevation=275, icon_key='disc_#f7f4ec')
+custom_piece('prim_cyl', '宠物房吸顶灯柔光罩', 360, 315, 34, 34, 1, 0,
+             color='FFFFFBF2', elevation=274, icon_key='disc_#fffbf2')
+# GU10 可换光源筒灯 10 盏（4000K，玄关/过道A 3、过道B 2、客厅 4、客餐过渡 1）
+for name, px, py in [
+    ('玄关/过道A-北', 905, 250), ('玄关/过道A-中', 930, 287), ('玄关/过道A-南', 915, 338),
+    ('过道B-北', 907, 430), ('过道B-南', 902, 527),
+    ('客厅-西北', 683, 560), ('客厅-东北', 799, 560),
+    ('客厅-西南', 683, 788), ('客厅-东南', 799, 788),
+    ('客餐过渡', 760, 495),
+]:
+    custom_piece('prim_cyl', f'筒灯（{name}·75mm开孔·GU10 7W 4000K）', px, py,
+                 8, 8, 1.2, 0, color='FFF4F1EA', elevation=278.8, icon_key='disc_#f4f1ea')
+# GU10 可换光源防眩射灯 8 盏（3000K；玄关端景 2、客厅 4、餐厅餐边 1、主卧梳妆台/衣柜前 1）
+for name, px, py in [
+    ('玄关端景-西', 898, 356), ('玄关端景-东', 941, 356),
+    ('客厅电视墙-北', 606, 646), ('客厅电视墙-南', 606, 727),
+    ('客厅沙发背景画', 834, 700), ('客厅展示柜', 606, 785),
+    ('餐厅餐边/吧台', 604, 350),
+    ('主卧梳妆台/衣柜前', 890, 675),
+]:
+    custom_piece('prim_cyl', f'防眩射灯（{name}·75mm开孔·GU10 5W 3000K）', px, py,
+                 8, 8, 1.2, 0, color='FFF0D7B5', elevation=278.8, icon_key='disc_#f0d7b5')
 
 # ---------------------------------------------------------------------------
 # XML output
