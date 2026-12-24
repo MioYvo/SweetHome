@@ -76,6 +76,8 @@ MIST = 'FF7F929B'         # IKEA grey-blue textile backup
 TILE_WARM = 'FFEDE8DF'
 FLOOR_BASE = 'FFA99C8A'
 STONE_LIGHT = 'FFE4E1D9'  # IKEA light stone-effect worktop (SÄLJAN / EKBACKEN family)
+JD_TOP = 'FFF1EDE4'       # JD Jingzao cream-white rock slab table top
+JD_TAUPE = 'FFB8A58F'     # JD Jingzao greige upholstered dining chair
 FLOOR_TEX_FILE = 'floor_warm_wood_tile.png'
 FLOOR_TEX_NAME = '暖灰哑光木纹砖'
 
@@ -832,15 +834,34 @@ def make_custom_models():
     m.cyl(0, 0, 17, 0, 2.5, 24)
     models['ikea_frotorp_side'] = (m.obj(), 'frotorp')
 
-    # IKEA LISABO round table: diameter 105, height 74, light oak
+    # JD Jingzao 1.4m rock slab dining table steel frame: 140 x 80, top at 73.5.
+    # The 15 mm rock-slab top itself is added as a prim_box at elevation 73.5.
     m = Mesh()
-    m.cyl(0, 0, 52.5, 70, 74, 28)
-    m.cyl(0, 0, 22, 65, 70, 20)
-    for aa in (0, 2 * math.pi / 3, 4 * math.pi / 3):
-        lx = 27 * math.cos(aa)
-        lz = 27 * math.sin(aa)
-        m.cyl(lx, lz, 3, 0, 70, 10)
-    models['ikea_lisabo_table'] = (m.obj(), 'lisabo')
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cx, cz = sx * 57, sz * 29
+            m.box(cx - 2, cx + 2, 0, 73.5, cz - 2, cz + 2)
+    m.box(-62, 62, 67, 73, -31, -27)
+    m.box(-62, 62, 67, 73, 27, 31)
+    m.box(-66, -62, 67, 73, -31, 31)
+    m.box(62, 66, 67, 73, -31, 31)
+    models['jd_rock_table_frame'] = (m.obj(), 'flat_#3f4140')
+
+    # JD Jingzao upholstered dining chair: dark steel legs + greige shell; back on -Z.
+    m = Mesh()
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cx, cz = sx * 20, sz * 21
+            m.box(cx - 1.6, cx + 1.6, 0, 43, cz - 1.6, cz + 1.6)
+    m.box(-21, -19, 34, 43, -21, 21)
+    m.box(19, 21, 34, 43, -21, 21)
+    models['jd_chair_legs'] = (m.obj(), 'flat_#3f4140')
+    m = Mesh()
+    m.box(-22, 22, 0, 8, -22, 21)              # padded seat
+    m.box(-22, 22, 8, 40, -24, -17)            # padded backrest
+    m.box(-24, -20, 8, 21, -18, 12)            # left arm
+    m.box(20, 24, 8, 21, -18, 12)              # right arm
+    models['jd_chair_shell'] = (m.obj(), 'flat_#b8a58f')
 
     # Compact 2-seat sofa, 180 x 85 x 82 cm; back on -Z, front +Z.
     m = Mesh()
@@ -1353,12 +1374,24 @@ custom_piece('prim_cyl', '客厅全光谱吸顶灯', cx_live, cy_live, 80, 80, 5
 custom_piece('prim_cyl', '客厅吸顶灯柔光罩', cx_live, cy_live, 70, 70, 1, 0,
              color='FFFFFBF2', elevation=271.4, icon_key='disc_#fffbf2')
 
-# dining
-custom_piece('ikea_lisabo_table', 'LISABO圆餐桌', 720, 400, 105, 105, 74, 0, color=OAK)
-piece('chair2', 'SANDSBERG餐椅N', 720, 345.5, 45, 45, 76, 0, color=SAGE)
-piece('chair2', 'SANDSBERG餐椅S', 720, 454.5, 45, 45, 76, math.pi, color=SAGE)
-piece('chair2', 'SANDSBERG餐椅W', 665.5, 400, 45, 45, 76, 3 * V, color=SAGE)
-piece('chair2', 'SANDSBERG餐椅E', 774.5, 400, 45, 45, 76, V, color=SAGE)
+# dining — JD Jingzao 1.4m rock-slab table with 4 upholstered chairs (1 table 4 chairs)
+# Table 140 x 80 cm, 15 mm rock-slab top at 75 cm, charcoal carbon-steel frame.
+custom_piece('jd_rock_table_frame', '京东京造岩板餐桌碳钢架', 720, 400, 140, 80, 73.5, 0,
+             color=CHARCOAL, icon_key='flat_#3f4140')
+custom_piece('prim_box', '京东京造岩板餐桌（140×80·15mm岩板）', 720, 400, 140, 80, 1.5, 0,
+             color=JD_TOP, elevation=73.5, icon_key='flat_#f1ede4')
+# Four chairs: two on each long side, tucked 4 cm under the 80 cm deep top.
+for label, ch_px, ch_py, ch_ang in (
+    ('北侧西', 694.87, 356.21, 0),
+    ('北侧东', 745.13, 356.21, 0),
+    ('南侧西', 694.87, 443.79, math.pi),
+    ('南侧东', 745.13, 443.79, math.pi),
+):
+    custom_piece('jd_chair_legs', f'京东京造餐椅·{label}（碳钢腿）', ch_px, ch_py,
+                 48, 50, 43, ch_ang, color=CHARCOAL, icon_key='flat_#3f4140')
+    custom_piece('jd_chair_shell', f'京东京造餐椅·{label}（米杏软包）', ch_px, ch_py,
+                 48, 50, 40, ch_ang, color=JD_TAUPE, elevation=43,
+                 icon_key='flat_#b8a58f')
 # 咖啡吧台北移，与北墙展示架南侧齐平形成连续 L 型，台面三件家电重新留缝布置
 dining_bar_y = 349.6
 piece('dresser', 'SKRUVBY咖啡吧台', 597.48, dining_bar_y, 120, 37.5, 90, 3 * V, color=CHARCOAL)
