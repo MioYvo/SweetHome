@@ -604,6 +604,21 @@ def add_beam_x(m, x0, x1, y0, z0, y1, z1, width):
             (base + 2, base + 3, base + 7, base + 6),
             (base + 0, base + 1, base + 5, base + 4)]
 
+def rot_box(m, cx, cz, angle, x0, x1, y0, y1, z0, z1):
+    """Axis-aligned box rotated around the vertical axis and translated to (cx, cz)."""
+    c, s = math.cos(angle), math.sin(angle)
+    pts = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
+           (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+    base = len(m.v)
+    for x, y, z in pts:
+        m.v.append((cx + x * c + z * s, y, cz - x * s + z * c))
+    m.f += [(base + 3, base + 2, base + 1, base + 0),
+            (base + 4, base + 5, base + 6, base + 7),
+            (base + 4, base + 7, base + 3, base + 0),
+            (base + 5, base + 1, base + 2, base + 6),
+            (base + 2, base + 3, base + 7, base + 6),
+            (base + 0, base + 1, base + 5, base + 4)]
+
 def make_custom_models():
     models = {}
 
@@ -1066,6 +1081,40 @@ def make_custom_models():
         m.box(x0, x1, 0, 250, z0, z1)
     models['curtain_panel'] = (m.obj(), 'flat_#e6dac8')
 
+    # JD Jingzao B100-Pro ergonomic chair, cloud white with elastic lumbar pillow.
+    # Product sheet: 66 cm five-star base; seat width 49.5, seat depth 43.5,
+    # seat height 43.5-52, arm height 20.5 above seat, overall height 108.5-127.5.
+    # Modelled at 66 x 66 x 120 (typical seated height); backrest at -Z, front +Z.
+    # Dark five-star base/casters (66 x 66 x 12 approx).
+    m = Mesh()
+    for i in range(5):
+        a = i * 2.0 * math.pi / 5.0
+        rot_box(m, 0.0, 0.0, a, 3.0, 30.5, 4.0, 8.5, -2.4, 2.4)
+        m.cyl(30.0 * math.cos(a), -30.0 * math.sin(a), 2.7, 0.0, 4.6, 12)
+    m.cyl(0, 0, 5.0, 3.0, 11.5, 16)
+    models['jd_b100_base'] = (m.obj(), 'flat_#3f4140')
+
+    # White frame: gas lift, seat shell, arm pads/supports, back/headrest spine.
+    m = Mesh()
+    m.cyl(0, 0, 2.7, 0.0, 43.0, 16)                         # gas lift (hidden in base)
+    m.box(-10.5, 10.5, 42.0, 45.0, -12.0, 12.0)              # tilt mechanism
+    m.box(-24.75, 24.75, 43.5, 47.5, -16.25, 28.25)          # seat pan shell
+    for sx in (-30.0, 30.0):
+        m.box(sx - 1.8, sx + 1.8, 45.0, 62.0, -6.5, 1.5)    # arm support
+        m.box(sx - 3.0, sx + 3.0, 64.0, 67.5, -16.0, 15.0)  # arm pad (top 67.5)
+    m.box(-24.75, 24.75, 47.5, 93.0, -28.25, -22.25)         # lower back shell
+    m.box(-22.0, 22.0, 88.0, 110.0, -28.25, -23.25)         # upper back shell
+    m.box(-18.25, 18.25, 107.0, 120.0, -28.25, -23.75)      # headrest shell
+    models['jd_b100_frame'] = (m.obj(), 'flat_#eceae5')
+
+    # Cloud-white flexible mesh cushions (place at elevation 44, height 76).
+    m = Mesh()
+    m.box(-24.75, 24.75, 0.0, 8.5, -16.25, 28.25)            # seat mesh cushion
+    m.box(-21.0, 21.0, 7.0, 26.0, -26.0, -16.5)             # elastic lumbar pad
+    m.box(-24.0, 24.0, 8.0, 49.0, -28.25, -20.5)            # back mesh
+    m.box(-18.25, 18.25, 48.0, 76.0, -28.25, -19.5)         # headrest pillow
+    models['jd_b100_cushion'] = (m.obj(), 'flat_#f2f0ea')
+
     return models
 
 CUSTOM = make_custom_models()
@@ -1310,18 +1359,27 @@ for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
     custom_piece('prim_box', f'泰坦A3黑碳纤维纹桌面（{label}）', DESK_CX, cy,
                  140, DESK_DEPTH, 2, 3 * V, color='FF1B1E22',
                  elevation=DESK_TOP_ELEV, icon_key='titan_desk_top')
-    piece('chair2', f'人体工学椅（{label}）', 425.4 + DESK_FRONT_SHIFT, cy,
-          58, 54, 113, V, color=CHARCOAL)
+    # JD Jingzao B100-Pro ergonomic chair (cloud white, elastic lumbar pillow):
+    # 66 cm base, seat width 49.5, typical overall height 120 cm selected from
+    # the 108.5-127.5 cm range; center unchanged, front +Z faces west desk.
+    chair_cx = 425.4 + DESK_FRONT_SHIFT
+    custom_piece('jd_b100_base', f'B100-Pro电竞椅底座（{label}）', chair_cx, cy,
+                 66, 66, 12, V, color='FF3F4140', icon_key='disc_#3f4140')
+    custom_piece('jd_b100_frame', f'B100-Pro电竞椅云白框架（{label}）', chair_cx, cy,
+                 66, 56.5, 120, V, color='FFECEAE5', icon_key='flat_#eceae5')
+    custom_piece('jd_b100_cushion', f'B100-Pro电竞椅云白网布座靠（{label}）', chair_cx, cy,
+                 49.5, 56.5, 76, V, color='FFF2F0EA', elevation=44,
+                 icon_key='flat_#f2f0ea')
     # No desktop rack (wall pegboard + shelf instead). Monitor stays near the
     # rear edge; keyboard/mouse/chair move +5 cm with the new front edge.
     # North desk: fixed desktop PC station (tower at the north outer end,
     # keyboard + mouse on desk). South desk: no tower / no fixed external
     # keyboard or mouse — an open laptop sits toward the south side and the
     # rest of the 1.4 m desk stays usable for laptop, iPad or craft work.
-    piece('flatTV', f'27英寸电竞显示器（{label}）', 362.3, cy, 58, 15, 36, 3 * V,
+    piece('flatTV', f'已有27英寸电竞显示器（{label}）', 362.3, cy, 58, 15, 36, 3 * V,
           elevation=DESK_TOP_ELEV + 2)
     if label == '北位':
-        custom_piece('prim_box', f'键盘（{label}）', 391.6 + DESK_FRONT_SHIFT, cy,
+        custom_piece('prim_box', f'已有键盘（{label}）', 391.6 + DESK_FRONT_SHIFT, cy,
                      50, 16, 2, 3 * V, color=CHARCOAL,
                      elevation=DESK_TOP_ELEV + 2, icon_key='flat_#3f4140')
         custom_piece('prim_box', '电脑主机（北位）', 372.24, cy - 57.0 / S,
