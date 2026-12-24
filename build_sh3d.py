@@ -847,20 +847,23 @@ def make_custom_models():
     m.box(62, 66, 67, 73, -31, 31)
     models['jd_rock_table_frame'] = (m.obj(), 'flat_#3f4140')
 
-    # JD Jingzao upholstered dining chair: dark steel legs + greige shell; back on -Z.
+    # JD Jingzao armless upholstered dining chair: 45 W x 57 D x 86 H cm,
+    # seat height ~47 cm and backrest height ~40 cm (product size sheet).
+    # Dark steel base 45 x 57 x 40; upholstered shell 45 x 57 x 46 above it.
+    # Backrest sits on -Z, seat faces +Z.
     m = Mesh()
     for sx in (-1, 1):
         for sz in (-1, 1):
-            cx, cz = sx * 20, sz * 21
-            m.box(cx - 1.6, cx + 1.6, 0, 43, cz - 1.6, cz + 1.6)
-    m.box(-21, -19, 34, 43, -21, 21)
-    m.box(19, 21, 34, 43, -21, 21)
+            cx, cz = sx * 20, sz * 26
+            m.box(cx - 2.5, cx + 2.5, 0, 40, cz - 2.5, cz + 2.5)
+    m.box(-20, -17.5, 33, 40, -24, 24)
+    m.box(17.5, 20, 33, 40, -24, 24)
+    m.box(-20, 20, 33, 40, -26, -23.5)
+    m.box(-20, 20, 33, 40, 23.5, 26)
     models['jd_chair_legs'] = (m.obj(), 'flat_#3f4140')
     m = Mesh()
-    m.box(-22, 22, 0, 8, -22, 21)              # padded seat
-    m.box(-22, 22, 8, 40, -24, -17)            # padded backrest
-    m.box(-24, -20, 8, 21, -18, 12)            # left arm
-    m.box(20, 24, 8, 21, -18, 12)              # right arm
+    m.box(-22.5, 22.5, 0, 7, -17, 28.5)        # padded seat, ~45 cm deep
+    m.box(-22.5, 22.5, 0, 46, -28.5, -21)      # armless padded backrest
     models['jd_chair_shell'] = (m.obj(), 'flat_#b8a58f')
 
     # Compact 2-seat sofa, 180 x 85 x 82 cm; back on -Z, front +Z.
@@ -1380,17 +1383,18 @@ custom_piece('jd_rock_table_frame', '京东京造岩板餐桌碳钢架', 720, 40
              color=CHARCOAL, icon_key='flat_#3f4140')
 custom_piece('prim_box', '京东京造岩板餐桌（140×80·15mm岩板）', 720, 400, 140, 80, 1.5, 0,
              color=JD_TOP, elevation=73.5, icon_key='flat_#f1ede4')
-# Four chairs: two on each long side, tucked 4 cm under the 80 cm deep top.
+# Four chairs: 45 x 57 x 86 cm, two on each long side, tucked 4 cm under the top.
+# Centre offset from table centre = 40 + 57/2 - 4 = 64.5 cm -> 46.303 px.
 for label, ch_px, ch_py, ch_ang in (
-    ('北侧西', 694.87, 356.21, 0),
-    ('北侧东', 745.13, 356.21, 0),
-    ('南侧西', 694.87, 443.79, math.pi),
-    ('南侧东', 745.13, 443.79, math.pi),
+    ('北侧西', 694.87, 353.70, 0),
+    ('北侧东', 745.13, 353.70, 0),
+    ('南侧西', 694.87, 446.30, math.pi),
+    ('南侧东', 745.13, 446.30, math.pi),
 ):
     custom_piece('jd_chair_legs', f'京东京造餐椅·{label}（碳钢腿）', ch_px, ch_py,
-                 48, 50, 43, ch_ang, color=CHARCOAL, icon_key='flat_#3f4140')
+                 45, 57, 40, ch_ang, color=CHARCOAL, icon_key='flat_#3f4140')
     custom_piece('jd_chair_shell', f'京东京造餐椅·{label}（米杏软包）', ch_px, ch_py,
-                 48, 50, 40, ch_ang, color=JD_TAUPE, elevation=43,
+                 45, 57, 46, ch_ang, color=JD_TAUPE, elevation=40,
                  icon_key='flat_#b8a58f')
 # 咖啡吧台北移，与北墙展示架南侧齐平形成连续 L 型，台面三件家电重新留缝布置
 dining_bar_y = 349.6
