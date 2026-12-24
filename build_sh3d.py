@@ -285,6 +285,23 @@ def custom_icon(key):
         # cable grommet
         c.ellipse(23, 24, 9, 9, dark, _rgba('#17181a'))
         c.rect(12, 112, 54, 115, _rgba('#b7a58d'))
+    elif key == 'titan_desk_frame':
+        steel = _rgba('#2c2f33'); edge = _rgba('#17191c')
+        c.rrect(4, 4, 124, 124, 4, steel, edge)
+        for x in (15, 108):
+            c.rect(x - 4, 8, x + 4, 118, edge)
+            c.rect(x - 2, 12, x + 2, 114, steel)
+    elif key == 'titan_desk_top':
+        base = _rgba('#1d2024'); edge = _rgba('#0d0f11')
+        c.rrect(2, 2, 126, 126, 4, base, edge)
+        for y in range(6, 122, 2):
+            for x in range(6, 122, 2):
+                if ((x // 2 + y // 2) % 2) == 0:
+                    c.rect(x, y, x + 2, y + 2, _rgba('#282c31'))
+        # thin front edge / two cable pass-throughs
+        c.rect(6, 119, 122, 123, edge)
+        c.ellipse(30, 24, 4, 4, edge)
+        c.ellipse(98, 24, 4, 4, edge)
     elif key == 'corner_cabinet':
         wood = _rgba('#d8cbb8'); edge = _rgba('#b9aa93'); dark = _rgba('#3f4140')
         c.rrect(4, 4, 124, 124, 5, wood, edge)
@@ -413,6 +430,21 @@ def custom_icon(key):
         c.rect(18, 96, 30, 106, dark); c.rect(98, 96, 110, 106, dark)
         c.rect(22, 50, 106, 52, edge)
         c.rrect(34, 60, 94, 74, 3, _rgba('#faf7f0'), edge)
+    elif key == 'jd_wardrobe5':
+        white = _rgba('#f8f7f3'); edge = _rgba('#c9c2b6'); seam = _rgba('#b7afa2')
+        c.rrect(4, 4, 124, 124, 3, white, edge)
+        # five 40 cm columns; left column has three lower drawers + upper door
+        for x0, x1 in ((6, 27), (29, 50), (52, 73), (75, 96), (98, 122)):
+            if x0 == 6:
+                c.rrect(x0, 6, x1, 75, 1, _rgba('#f2f0ea'), edge)
+                for yy in (77, 92, 107):
+                    c.rrect(x0, yy, x1, yy + 13, 1, _rgba('#f4f2ec'), seam)
+                c.rect(x0 + 9, 83, x0 + 11, 94, seam)
+                c.rect(x0 + 9, 98, x0 + 11, 109, seam)
+                c.rect(x0 + 9, 113, x0 + 11, 120, seam)
+            else:
+                c.rrect(x0, 6, x1, 122, 1, _rgba('#f2f0ea'), edge)
+                c.rect(x1 - 3, 58, x1 - 1, 70, seam)
     elif key == 'malm_bed':
         white = _rgba('#f5f3ef'); edge = _rgba('#c9c2b6'); sage = _rgba('#8e9c88')
         c.rrect(10, 2, 118, 126, 4, white, edge)
@@ -553,6 +585,24 @@ class Mesh:
         lines += [f'v {x:.4f} {y:.4f} {z:.4f}' for x, y, z in self.v]
         lines += ['f ' + ' '.join(str(i + 1) for i in face) for face in self.f]
         return '\n'.join(lines) + '\n'
+
+def add_beam_x(m, x0, x1, y0, z0, y1, z1, width):
+    """Rectangular bar between (y0,z0)-(y1,z1), extruded along X."""
+    dy, dz = y1 - y0, z1 - z0
+    length = math.hypot(dy, dz)
+    ny, nz = -dz / length * width / 2.0, dy / length * width / 2.0
+    corners = [(y0 + ny, z0 + nz), (y0 - ny, z0 - nz),
+               (y1 - ny, z1 - nz), (y1 + ny, z1 + nz)]
+    base = len(m.v)
+    for x in (x0, x1):
+        for yy, zz in corners:
+            m.v.append((x, yy, zz))
+    m.f += [(base + 3, base + 2, base + 1, base + 0),
+            (base + 4, base + 5, base + 6, base + 7),
+            (base + 4, base + 7, base + 3, base + 0),
+            (base + 5, base + 1, base + 2, base + 6),
+            (base + 2, base + 3, base + 7, base + 6),
+            (base + 0, base + 1, base + 5, base + 4)]
 
 def make_custom_models():
     models = {}
@@ -750,6 +800,19 @@ def make_custom_models():
     m.box(-48, 48, 60, 64, -29, -19)                            # cable tray
     models['gaming_desk_frame'] = (m.obj(), 'gaming_desk')
 
+    # JD Jingzao Titan A3 1.4 x 0.75 m e-sports desk: cold-rolled-steel X
+    # side frames + under-top support rails and rear cable tray.  The black
+    # carbon-fibre-pattern tabletop is a separate 140 x 75 x 2 cm slab.
+    m = Mesh()
+    for x0, x1 in ((-68.0, -63.0), (63.0, 68.0)):
+        add_beam_x(m, x0, x1, 72.0, 31.0, 1.5, -30.0, 5.2)
+        add_beam_x(m, x0, x1, 72.0, -31.0, 1.5, 30.0, 5.2)
+        m.box(x0, x1, 68.5, 72.5, -34.5, 34.5)                # side top rail
+    for zz0, zz1 in ((-34.0, -30.0), (30.0, 34.0)):
+        m.box(-67.0, 67.0, 68.5, 72.0, zz0, zz1)               # under-top rails
+    m.box(-48.0, 48.0, 58.0, 62.0, -31.0, -21.0)               # cable tray
+    models['jd_titan_a3_frame'] = (m.obj(), 'titan_desk_frame')
+
     # IKEA BESTÅ storage frame: 120 x 42 x 191; oak top is a separate slab
     m = Mesh()
     m.box(-58, 58, 0, 8, -19, 19)                        # plinth
@@ -828,6 +891,35 @@ def make_custom_models():
     m.box(-90, 90, 20, 24, -48, 100)                     # duvet
     m.box(-90, 90, 24, 27, -48, -30)                     # folded duvet edge
     models['jd_bedding'] = (m.obj(), 'blank')
+
+    # JD Jingzao TR1D-A five-door wardrobe: 200 x 58 x 240, front +Z.
+    # 5 x 40 cm columns; left column has 3 external drawers (lower 92.4 cm) + upper door.
+    m = Mesh()
+    white = 'FFF8F7F3'
+    m.box(-100, 100, 4, 240, -29, 27)                     # carcass shell
+    m.box(-100, 100, 0, 4, -29, 29)                       # plinth bottom
+    m.box(-100, 100, 236, 240, -29, 29)                   # top board
+    # five door / drawer columns, 40 cm wide with 3 mm reveals
+    for i in range(5):
+        x0 = -100 + i * 40
+        x1 = x0 + 40
+        if i == 0:
+            # upper door: y 96.6..240 cm
+            m.box(x0 + 0.6, x1 - 0.6, 96.6, 239.4, 27, 29)
+            # 3 external drawers: y 4..92.4 cm (29.47 cm each)
+            for j in range(3):
+                y0 = 4 + j * 29.47
+                m.box(x0 + 0.6, x1 - 0.6, y0 + 0.6, y0 + 28.87, 27.4, 29)
+        else:
+            m.box(x0 + 0.6, x1 - 0.6, 4.6, 239.4, 27, 29)
+    # slim recessed vertical pulls on each tall door and horizontal pulls on drawers
+    for i in range(1, 5):
+        xr = -100 + i * 40 - 3.2
+        m.box(xr - 0.8, xr + 0.8, 104, 124, 29, 29.8)
+    for j in range(3):
+        yc = 4 + j * 29.47 + 14.7
+        m.box(-82, -68, yc - 0.8, yc + 0.8, 29, 29.8)
+    models['jd_wardrobe5'] = (m.obj(), 'jd_wardrobe5')
 
     # JD white two-drawer bedside table: 45 x 36 x 45, front +Z
     m = Mesh()
@@ -1195,45 +1287,60 @@ for name, (px, py, w, ang, elev) in {
 wall_ac('宠物房壁挂空调', 370, 428.039, math.pi)
 
 # ----------------------------- 书房（电竞房）/ Bedroom B ----------------------
-# Two 1.4 x 0.7 m gaming desks side by side on the WEST wall, shifted 5 cm
-# north for curtain clearance at the south-west window. A compact 2-seat sofa
-# (150 x 80 cm) sits opposite on the EAST wall, with a tall side shelf and a
-# small trash bin at each side. Wall shelves go above the desks; the full-wall
-# pegboard stays on the north wall.
+# Two JD Jingzao Titan A3 1.4 x 0.75 m e-sports desks side by side on the WEST
+# wall (black carbon-fibre-pattern tops + cold-rolled-steel X frames), shifted
+# 5 cm north for curtain clearance at the south-west window. The extra 5 cm
+# depth extends toward the room (rear edge stays at the west wall). A JD 1.8 m
+# pull-out sofa bed sits opposite on the EAST wall, with a tall side rack and
+# small trash bin on its north side. Wall shelves/pegboards stay above desks;
+# the full-wall pegboard stays on the north wall.
 DESK_SHIFT = 5.0 / S
 DESK_YNS = 653.07 - DESK_SHIFT
 DESK_YS = 755.01 - DESK_SHIFT
 DESK_MID = (DESK_YNS + DESK_YS) / 2.0
+DESK_DEPTH = 75.0
+DESK_OLD_DEPTH = 70.0
+DESK_CX = 380.85 + (DESK_DEPTH - DESK_OLD_DEPTH) / 2.0 / S  # back edge unchanged
+DESK_FRONT_SHIFT = (DESK_DEPTH - DESK_OLD_DEPTH) / S         # +5 cm toward room
+DESK_TOP_ELEV = 73.0                                          # +2 cm top = 75 cm
 for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
-    custom_piece('gaming_desk_frame', f'1.4×0.7m电竞桌架（{label}）', 380.85, cy,
-                 140, 70, 70, 3 * V, color=CHARCOAL, icon_key='gaming_desk')
-    custom_piece('prim_box', f'1.4×0.7m电竞桌面（{label}）', 380.85, cy,
-                 140, 70, 3, 3 * V, color=WARM_WHITE, elevation=70,
-                 icon_key='flat_#f5f3ef')
-    piece('chair2', f'人体工学椅（{label}）', 425.4, cy, 58, 54, 113, V,
-          color=CHARCOAL)
-    # No desktop rack (wall pegboard + shelf instead). Monitor centered.
+    custom_piece('jd_titan_a3_frame', f'泰坦A3电竞桌X钢架（{label}）', DESK_CX, cy,
+                 140, DESK_DEPTH, 73, 3 * V, color='FF34373B',
+                 icon_key='titan_desk_frame')
+    custom_piece('prim_box', f'泰坦A3黑碳纤维纹桌面（{label}）', DESK_CX, cy,
+                 140, DESK_DEPTH, 2, 3 * V, color='FF1B1E22',
+                 elevation=DESK_TOP_ELEV, icon_key='titan_desk_top')
+    piece('chair2', f'人体工学椅（{label}）', 425.4 + DESK_FRONT_SHIFT, cy,
+          58, 54, 113, V, color=CHARCOAL)
+    # No desktop rack (wall pegboard + shelf instead). Monitor stays near the
+    # rear edge; keyboard/mouse/chair move +5 cm with the new front edge.
     # North desk: fixed desktop PC station (tower at the north outer end,
     # keyboard + mouse on desk). South desk: no tower / no fixed external
     # keyboard or mouse — an open laptop sits toward the south side and the
     # rest of the 1.4 m desk stays usable for laptop, iPad or craft work.
     piece('flatTV', f'27英寸电竞显示器（{label}）', 362.3, cy, 58, 15, 36, 3 * V,
-          elevation=73)
+          elevation=DESK_TOP_ELEV + 2)
     if label == '北位':
-        custom_piece('prim_box', f'键盘（{label}）', 391.6, cy, 50, 16, 2, 3 * V,
-                     color=CHARCOAL, elevation=73, icon_key='flat_#3f4140')
+        custom_piece('prim_box', f'键盘（{label}）', 391.6 + DESK_FRONT_SHIFT, cy,
+                     50, 16, 2, 3 * V, color=CHARCOAL,
+                     elevation=DESK_TOP_ELEV + 2, icon_key='flat_#3f4140')
         custom_piece('prim_box', '电脑主机（北位）', 372.24, cy - 57.0 / S,
-                     20, 42, 45, 3 * V, color=CHARCOAL, elevation=73, icon_key='flat_#3f4140')
-        custom_piece('prim_box', f'鼠标（{label}）', 398.6, cy - 34.0 / S, 6, 10, 2, 3 * V,
-                     color=CHARCOAL, elevation=73, icon_key='flat_#3f4140')
+                     20, 42, 45, 3 * V, color=CHARCOAL,
+                     elevation=DESK_TOP_ELEV + 2, icon_key='flat_#3f4140')
+        custom_piece('prim_box', f'鼠标（{label}）', 398.6 + DESK_FRONT_SHIFT,
+                     cy - 34.0 / S, 6, 10, 2, 3 * V, color=CHARCOAL,
+                     elevation=DESK_TOP_ELEV + 2, icon_key='flat_#3f4140')
     else:
         laptop_y = cy + 35.0 / S
-        custom_piece('prim_box', '笔记本底座（南位）', 380.2, laptop_y, 32, 22, 1.5, 3 * V,
-                     color='FFC9CBC8', elevation=73, icon_key='flat_#c9cbc8')
-        custom_piece('prim_box', '笔记本屏幕（南位）', 372.7, laptop_y, 32, 1.0, 21, 3 * V,
-                     color=CHARCOAL, elevation=74.5, icon_key='flat_#3f4140')
-        custom_piece('prim_box', '笔记本屏幕面（南位）', 373.35, laptop_y, 29, 0.25, 17.5, 3 * V,
-                     color='FFB7C0BA', elevation=75.8, icon_key='flat_#b7c0ba')
+        custom_piece('prim_box', '笔记本底座（南位）', 380.2 + DESK_FRONT_SHIFT,
+                     laptop_y, 32, 22, 1.5, 3 * V, color='FFC9CBC8',
+                     elevation=DESK_TOP_ELEV + 2, icon_key='flat_#c9cbc8')
+        custom_piece('prim_box', '笔记本屏幕（南位）', 372.7 + DESK_FRONT_SHIFT,
+                     laptop_y, 32, 1.0, 21, 3 * V, color=CHARCOAL,
+                     elevation=DESK_TOP_ELEV + 3.5, icon_key='flat_#3f4140')
+        custom_piece('prim_box', '笔记本屏幕面（南位）', 373.35 + DESK_FRONT_SHIFT,
+                     laptop_y, 29, 0.25, 17.5, 3 * V, color='FFB7C0BA',
+                     elevation=DESK_TOP_ELEV + 4.8, icon_key='flat_#b7c0ba')
 
 # JD Jingzao 1.8 m pull-out sofa bed (green cat-scratch fabric), closed
 # 184 x 93 x 99 cm on the east wall, pushed south to the south wall inner face
@@ -1288,9 +1395,10 @@ custom_piece('prim_box', '北墙整墙洞洞板', peg_x, peg_y, 185, 2, 270, 0,
              color=SAGE, elevation=5, icon_key='pegboard', extra="shininess='0'")
 
 # No desktop racks. On the WEST wall above each desk: one 100 x 60 cm wood
-# pegboard (elevation 115-175 cm; monitor top is 109 cm, 6 cm clear) plus one
-# 110 x 22 cm wall shelf above it at elevation 178 cm (objects up to 24 cm
-# still clear the AC bottom at 225 cm by 20 cm).
+# pegboard (elevation 115-175 cm; monitor top is 111 cm, 4 cm clear of the
+# panel and 2 cm clear of the frame at 113 cm) plus one 110 x 22 cm wall
+# shelf above it at elevation 178 cm (objects up to 24 cm still clear the
+# AC bottom at 225 cm by 20 cm).
 for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
     frame_px, frame_py = wall_center(355.0, cy, 3 * V, 2.0)
     custom_piece('prim_box', f'书桌上方洞洞板框（{label}）', frame_px, frame_py,
@@ -1320,9 +1428,9 @@ custom_piece('prim_cyl', '吸顶灯柔光罩', 464.3, 704.0, 38, 38, 1, 0,
 # 2) 4000K screen bars on the top edge of each 27-inch monitor, plus diffuser strip.
 for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
     custom_piece('prim_box', f'屏幕挂灯（{label}·4000K）', 363.2, cy, 50, 5, 2, 3 * V,
-                 color=CHARCOAL, elevation=109, icon_key='flat_#3f4140')
+                 color=CHARCOAL, elevation=111, icon_key='flat_#3f4140')
     custom_piece('prim_box', f'屏幕挂灯发光面（{label}）', 363.2, cy, 46, 1.2, 0.4, 3 * V,
-                 color='FFFFF3DF', elevation=108.6, icon_key='flat_#fff3df')
+                 color='FFFFF3DF', elevation=110.6, icon_key='flat_#fff3df')
 # 3) Hidden 3000K LED strips under the two west desk shelves, near the wall.
 for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
     custom_piece('prim_box', f'桌上层板灯带（{label}·3000K）', 355.0 + 1.5 / S, cy, 100, 2, 1.2, 3 * V,
@@ -1338,27 +1446,29 @@ custom_piece('prim_box', '门廊感应灯头', 530.5, 533.0 + 3.0 / S, 4, 1, 2, 
 # 6) Optional low-saturation RGBWW bias strips behind monitors on the desk rear edge.
 for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
     custom_piece('prim_box', f'显示器背面氛围灯带（{label}·RGBWW可选）', 355.0 + 1.8 / S, cy, 120, 1.2, 1.2, 3 * V,
-                 color='FF8FB9AD', elevation=73.0, icon_key='flat_#8fb9ad')
+                 color='FF8FB9AD', elevation=75.0, icon_key='flat_#8fb9ad')
 
 # ----------------------------- 主卧 / Bedroom A --------------------------------
-# 主卫门改到主卧北墙后，重新组织主卧：床头靠西墙，衣柜在东墙南段，
-# 梳妆台移到东墙北段，彻底让出南窗和窗帘位置。
-piece('wardrobe', '大衣柜', 1084.9, 766, 185, 60, 230, V, color=WARM_WHITE)
-# 主卧换京东京造0胶床1.8×2m（单床+床头柜×2）：外径184×225×111，床头靠西墙
-custom_piece('jd_zero_glue_bed', '京东京造0胶床1.8×2m', 945.573, 735, 184, 225, 111, 3 * V,
+# 主卧重新规划：床头/床头柜靠东墙；北墙放京东京造 TR1D-A 五门衣柜
+# （200×58×240，北墙东段贴东北角）；西墙北段放 MALM 梳妆台+椅，避开主卧门扇。
+# 床位保持 y=735：北侧留出 82 cm 穿衣通道、南侧不挡窗；床尾到西墙约 111 cm。
+custom_piece('jd_wardrobe5', '京东京造 TR1D-A 五门衣柜 200×58×240（云白色）', 1034.628, 589.218, 200, 58, 240, 0,
+             color='FFF8F7F3')
+# 主卧京东京造0胶床1.8×2m：外径184×225×111，床头朝东顶东墙
+custom_piece('jd_zero_glue_bed', '京东京造0胶床1.8×2m', 1025.655, 735, 184, 225, 111, V,
              color=JD_BED_BEIGE)
-custom_piece('jd_bedding', '京东京造乳胶床垫+床品', 954.547, 735, 180, 200, 31, 3 * V,
+custom_piece('jd_bedding', '京东京造乳胶床垫+床品', 1016.682, 735, 180, 200, 31, V,
              color=WARM_WHITE, elevation=28)
-custom_piece('jd_bedside_white', '京东京造白色床头柜N', 877.734, 642, 45, 36, 45, 3 * V,
+custom_piece('jd_bedside_white', '京东京造白色床头柜N', 1093.494, 651.367, 45, 36, 45, V,
              color=JD_BEDSIDE_WHITE)
-custom_piece('jd_bedside_white', '京东京造白色床头柜S', 877.734, 828, 45, 36, 45, 3 * V,
+custom_piece('jd_bedside_white', '京东京造白色床头柜S', 1093.494, 818.633, 45, 36, 45, V,
              color=JD_BEDSIDE_WHITE)
-piece('lamp', 'TÄRNABY床头灯N', 877.734, 642, 25, 25, 32, 0, elevation=45, color=CHARCOAL)
-piece('lamp', 'TÄRNABY床头灯S', 877.734, 828, 25, 25, 32, 0, elevation=45, color=CHARCOAL)
-custom_piece('ikea_malm_dresser', 'MALM六屉梳妆台', 1091.7, 615, 120, 41, 78, V,
+piece('lamp', 'TÄRNABY床头灯N', 1093.494, 651.367, 25, 25, 32, 0, elevation=45, color=CHARCOAL)
+piece('lamp', 'TÄRNABY床头灯S', 1093.494, 818.633, 25, 25, 32, 0, elevation=45, color=CHARCOAL)
+custom_piece('ikea_malm_dresser', 'MALM六屉梳妆台', 879.523, 675, 120, 41, 78, 3 * V,
              color=WARM_WHITE)
-piece('chair2', 'SANDSBERG梳妆椅', 1059.4, 615, 45, 45, 76, 3 * V, color=SAGE)
-custom_piece('prim_box', '主卧床尾搭毯', 1003.5, 735, 160, 50, 2.5, V,
+piece('chair2', 'SANDSBERG梳妆椅', 911.833, 675, 45, 45, 76, V, color=SAGE)
+custom_piece('prim_box', '主卧床尾搭毯', 967.728, 735, 160, 50, 2.5, V,
              color=SAGE, elevation=52, icon_key='flat_#8e9c88')
 wall_ac('主卧壁挂空调', 864.807, 815.5, 3 * V)
 # 主卧窗帘（窗帘盒装在护栏内侧）、吸顶灯
