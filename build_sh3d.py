@@ -1740,7 +1740,6 @@ custom_piece('prim_cyl', '扫地机器人', 415, 463, 32, 32, 8, 0,
 custom_piece('prim_cyl', '扫地机器人顶盖', 415, 463, 24, 24, 1, 0,
              color=WARM_WHITE, elevation=8, icon_key='disc_#f5f3ef')
 piece('toiletUnit', '马桶B', 382.4, 495, 42, 68, 62, 3 * V)
-piece('shower', '淋浴房B', 450.3, 556.8, 80, 80, 205, math.pi)
 wall_mirror('卫生间B', 415, 440.961, 0, 64, 72, 105)
 custom_piece('prim_box', '卫生间地垫B', 425, 512, 44, 28, 1, 0,
              color=SAGE, elevation=0, icon_key='flat_#8e9c88')
@@ -1757,7 +1756,6 @@ custom_piece('prim_cyl', '水龙头立管A', 958.5, 443, 2.6, 2.6, 14, 0,
 custom_piece('prim_box', '水龙头出水口A', 963.5, 443, 2.6, 10, 2.6, 3 * V,
              color=METAL, elevation=103, icon_key='flat_#b6b5b0')
 piece('toiletUnit', '马桶A', 1034, 418.9, 42, 68, 62, 0)
-piece('shower', '淋浴房A', 1044, 530, 78, 78, 205, math.pi)
 wall_mirror('卫生间A', 954.807, 443, 3 * V, 62, 72, 105)
 custom_piece('prim_box', '卫生间地垫A', 1036, 480, 46, 28, 1, 0,
              color=SAGE, elevation=0, icon_key='flat_#8e9c88')
