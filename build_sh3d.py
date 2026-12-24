@@ -866,18 +866,20 @@ def make_custom_models():
     m.box(-22.5, 22.5, 0, 46, -28.5, -21)      # armless padded backrest
     models['jd_chair_shell'] = (m.obj(), 'flat_#b8a58f')
 
-    # Compact 2-seat sofa, 180 x 85 x 82 cm; back on -Z, front +Z.
+    # JD Jingzao 1.8 m pull-out sofa bed, closed 184 x 93 x 99 cm
+    # (2 seat cushions + back cushions, 5-position backrest, pull-out base tucked in).
+    # Back on -Z (east wall), front +Z; seat height 46, arm height 62, arm width 19.
     m = Mesh()
-    for xx in (-80, 80):
-        for zz in (-33, 33):
-            m.box(xx - 3, xx + 3, 0, 8, zz - 3, zz + 3)
-    m.box(-90, 90, 8, 42, -42.5, 42.5)                 # base
-    m.box(-90, 90, 42, 82, -42.5, -25)                 # back frame
-    m.box(-90, -77, 42, 62, -25, 40)                   # north arm
-    m.box(77, 90, 42, 62, -25, 40)                     # south arm
-    for x0, x1 in ((-75, 0), (0, 75)):
-        m.box(x0 + 1, x1 - 1, 42, 53, -25, 38)         # seat cushions
-        m.box(x0 + 2, x1 - 2, 53, 78, -25, -8)         # back cushions
+    for xx in (-85, 85):
+        for zz in (-39, 39):
+            m.box(xx - 3, xx + 3, 0, 5, zz - 3, zz + 3)       # 5 cm feet
+    m.box(-92, 92, 5, 40, -46.5, 46.5)                      # base + tucked pull-out bed
+    m.box(-92, 92, 40, 80, -46.5, -38)                      # back frame (80 high)
+    m.box(-92, -73, 5, 62, -46.5, 46.5)                     # north arm (20 wide)
+    m.box(73, 92, 5, 62, -46.5, 46.5)                       # south arm (20 wide)
+    for x0, x1 in ((-73, 0), (0, 73)):
+        m.box(x0 + 1, x1 - 1, 40, 46, -22, 44)              # seat cushions (46 high)
+        m.box(x0 + 2, x1 - 2, 46, 99, -38, -20)             # back cushions (99 top)
     models['compact_soft'] = (m.obj(), 'compact_sof')
 
     # Tall open side shelf, 30 x 24 x 110 cm; back on -Z (wall side).
@@ -1172,16 +1174,26 @@ for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
         custom_piece('prim_box', '笔记本屏幕面（南位）', 373.35, laptop_y, 29, 0.25, 17.5, 3 * V,
                      color='FFB7C0BA', elevation=75.8, icon_key='flat_#b7c0ba')
 
-# Compact 2-seat sofa 180 x 85 x 82 on the east wall, pushed south to the south
-# wall inner face y=812. Local back (-Z) sits against the east wall (angle V).
-SOFA_Y = 812.0 - (180.0 / 2.0) / S
-SOFA_LEN = 180.0
-SOFA_DEPTH = 85.0
+# JD Jingzao 1.8 m pull-out sofa bed (green cat-scratch fabric), closed
+# 184 x 93 x 99 cm on the east wall, pushed south to the south wall inner face
+# y=812. Local back (-Z) sits against the east wall (angle V). The pull-out bed
+# adds ~100 cm depth toward the room when opened (unfolded depth about 193 cm).
+SOFA_LEN = 184.0
+SOFA_DEPTH = 93.0
+SOFA_H = 99.0
+SOFA_Y = 812.0 - (SOFA_LEN / 2.0) / S
 SOFA_CX = 573.6 - (SOFA_DEPTH / 2.0) / S
-custom_piece('compact_soft', '紧凑双人沙发180×85', SOFA_CX, SOFA_Y, SOFA_LEN, SOFA_DEPTH, 82, V,
-             color=WARM_WHITE)
+custom_piece('compact_soft', '京东京造1.8m抽拉沙发床184×93（收起）', SOFA_CX, SOFA_Y,
+             SOFA_LEN, SOFA_DEPTH, SOFA_H, V, color='FF6E876B')
+# Integrated rubberwood armrest side table (folded flat inside the north arm;
+# unfolding extends the overall length to 207 cm, so it must stay folded with
+# the 2 cm-clear north side rack unless the rack is moved farther north).
+tray_y = SOFA_Y - ((SOFA_LEN - 19.0) / 2.0) / S
+tray_x = 573.6 - (39.0 / 2.0) / S
+custom_piece('prim_box', '沙发扶手橡胶木边几39×19（收拢）', tray_x, tray_y, 19, 39, 2, V,
+             color=OAK, elevation=60, icon_key='flat_#d8cbb8')
 custom_piece('prim_box', '沙发搭毯', SOFA_CX - 4.7, SOFA_Y - 34.6, 55, 38, 2, V,
-             color=SAGE, elevation=53, icon_key='flat_#8e9c88')
+             color=WARM_WHITE, elevation=47, icon_key='flat_#f5f3ef')
 
 # One tall side shelf 30 x 24 x 110 and one round bin on the north side of the
 # sofa (south side is against the south wall). Rack is 2 cm clear of the sofa;
