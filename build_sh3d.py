@@ -1193,7 +1193,7 @@ window('window85x123', '厨房窗', 1156.5, 510, H, 83, 120, 110, WIN_EXTRA)
 window('doubleWindow126x123', '客厅窗', 724.5, 864, H, 219, 195, 35, DBL_EXTRA)
 window('doubleWindow126x123', '主卧窗', 978, 864, H, 196, 210, 25, DBL_EXTRA)
 window('window85x123', '卫生间A高窗', 1078, 476, V, 49, 55, 150, WIN_EXTRA)
-window('doubleWindow126x123', '书房南窗', 478, 821, H, 196, 150, 80, DBL_EXTRA)
+window('doubleWindow126x123', '书房南窗', 474, 821, H, 188, 150, 92, DBL_EXTRA)
 
 # ---------------------------------------------------------------------------
 # Furniture
@@ -1440,6 +1440,8 @@ custom_piece('prim_cyl', '沙发北侧垃圾桶盖', BIN_X, RACK_Y, 21, 21, 2, 0
 
 # Double wall shelf 180 x 22 cm above the sofa on the EAST wall.
 # South end stops 5 cm from the south wall; rack top is 110 cm, lower shelf 150 cm.
+# AC (bottom 225 cm) mounts above this shelf at the SE corner; upper shelf top is
+# 186 cm, leaving 39 cm clear (keep top-shelf objects <= 30 cm).
 SOFA_SHELF_CX = 573.6 - 11.0 / S
 SOFA_SHELF_Y = 812.0 - (5.0 + 90.0) / S
 for label, elev in (('下层', 150), ('上层', 183)):
@@ -1455,8 +1457,7 @@ custom_piece('prim_box', '北墙整墙洞洞板', peg_x, peg_y, 185, 2, 270, 0,
 # No desktop racks. On the WEST wall above each desk: one 100 x 60 cm wood
 # pegboard (elevation 115-175 cm; monitor top is 111 cm, 4 cm clear of the
 # panel and 2 cm clear of the frame at 113 cm) plus one 110 x 22 cm wall
-# shelf above it at elevation 178 cm (objects up to 24 cm still clear the
-# AC bottom at 225 cm by 20 cm).
+# shelf above it at elevation 178 cm. AC is on the opposite east wall.
 for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
     frame_px, frame_py = wall_center(355.0, cy, 3 * V, 2.0)
     custom_piece('prim_box', f'书桌上方洞洞板框（{label}）', frame_px, frame_py,
@@ -1474,8 +1475,9 @@ piece('plant', '书桌置物架绿植', 355.0 + 11.0 / S, DESK_YNS - 34.0 / S,
 for i, (off, col) in enumerate([(-22, 'FF8B7A65'), (-16, SAGE), (-10, STONE_LIGHT)]):
     custom_piece('prim_box', f'书桌置物架书本{i+1}', 355.0 + 11.0 / S, DESK_YS + off / S,
                  10, 8, 20, V, color=col, elevation=181, icon_key='flat_#' + col[2:].lower())
-# AC at the west wall SW corner, bottom 225 cm; wall shelf top 181 cm, clearance 44 cm.
-wall_ac('电竞房壁挂空调', 355, 772.5, 3 * V)
+# AC at the east wall SE corner per field photo, bottom 225 cm. South end stops 15 cm
+# from the south wall; the new south-wall hole sits at the window's upper-left corner.
+wall_ac('电竞房壁挂空调', 573.6, 772.5, V)
 
 # --- Gaming room lighting plan (already confirmed; see 电竞房.md) ---
 # 1) 4000K full-spectrum ceiling light at the main room center (not over the monitors).
