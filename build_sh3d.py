@@ -1336,116 +1336,113 @@ for name, (px, py, w, ang, elev) in {
 wall_ac('宠物房壁挂空调', 370, 428.039, math.pi)
 
 # ----------------------------- 书房（电竞房）/ Bedroom B ----------------------
-# Two JD Jingzao Titan A3 1.4 x 0.75 m e-sports desks side by side on the WEST
-# wall (black carbon-fibre-pattern tops + cold-rolled-steel X frames), shifted
-# 5 cm north for curtain clearance at the south-west window. The extra 5 cm
-# depth extends toward the room (rear edge stays at the west wall). A JD 1.8 m
-# pull-out sofa bed sits opposite on the EAST wall, with a tall side rack and
-# small trash bin on its north side. Wall shelves/pegboards stay above desks;
-# the full-wall pegboard stays on the north wall.
-DESK_SHIFT = 5.0 / S
-DESK_YNS = 653.07 - DESK_SHIFT
-DESK_YS = 755.01 - DESK_SHIFT
-DESK_MID = (DESK_YNS + DESK_YS) / 2.0
+# Field-survey swap (2026-12-25): two straight JD Jingzao Titan A3 desks now sit
+# on the EAST wall — 1.4 m north station (PC) + 1.2 m south station (laptop /
+# craft), 2 cm apart, south edge 5 cm clear of the south wall / curtain-side
+# zone and about 34 cm clear of the main north wall at the entry side. The
+# former west-wall side now carries the JD 1.8 m pull-out sofa bed, its double
+# wall shelves, north-side tall rack and bin. No L-desk.
+DESK_SOUTH_MARGIN = 5.0
+DESK_GAP = 2.0
+DESK_LEN_N = 140.0
+DESK_LEN_S = 120.0
 DESK_DEPTH = 75.0
-DESK_OLD_DEPTH = 70.0
-DESK_CX = 380.85 + (DESK_DEPTH - DESK_OLD_DEPTH) / 2.0 / S  # back edge unchanged
-DESK_FRONT_SHIFT = (DESK_DEPTH - DESK_OLD_DEPTH) / S         # +5 cm toward room
-DESK_TOP_ELEV = 73.0                                          # +2 cm top = 75 cm
-for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
+DESK_Y_S = 812.0 - DESK_SOUTH_MARGIN / S - (DESK_LEN_S / 2.0) / S
+DESK_Y_N = DESK_Y_S - (DESK_LEN_S / 2.0 + DESK_GAP + DESK_LEN_N / 2.0) / S
+DESK_MID = (DESK_Y_N + DESK_Y_S) / 2.0
+DESK_CX = 573.6 - (DESK_DEPTH / 2.0) / S
+DESK_FRONT = 573.6 - DESK_DEPTH / S
+DESK_CHAIR_CX = DESK_CX - 46.35  # mirror of former west-wall chair spacing
+DESK_TOP_ELEV = 73.0             # +2 cm top = 75 cm
+DESK_LAYOUT = (('北位', DESK_Y_N, DESK_LEN_N), ('南位', DESK_Y_S, DESK_LEN_S))
+for label, cy, desk_len in DESK_LAYOUT:
     custom_piece('jd_titan_a3_frame', f'泰坦A3电竞桌X钢架（{label}）', DESK_CX, cy,
-                 140, DESK_DEPTH, 73, 3 * V, color='FF34373B',
+                 desk_len, DESK_DEPTH, 73, V, color='FF34373B',
                  icon_key='titan_desk_frame')
     custom_piece('prim_box', f'泰坦A3黑碳纤维纹桌面（{label}）', DESK_CX, cy,
-                 140, DESK_DEPTH, 2, 3 * V, color='FF1B1E22',
+                 desk_len, DESK_DEPTH, 2, V, color='FF1B1E22',
                  elevation=DESK_TOP_ELEV, icon_key='titan_desk_top')
-    # JD Jingzao B100-Pro ergonomic chair (cloud white, elastic lumbar pillow):
-    # 66 cm base, seat width 49.5, typical overall height 120 cm selected from
-    # the 108.5-127.5 cm range; center unchanged, front +Z faces west desk.
-    chair_cx = 425.4 + DESK_FRONT_SHIFT
-    custom_piece('jd_b100_base', f'B100-Pro电竞椅底座（{label}）', chair_cx, cy,
-                 66, 66, 12, V, color='FF3F4140', icon_key='disc_#3f4140')
-    custom_piece('jd_b100_frame', f'B100-Pro电竞椅云白框架（{label}）', chair_cx, cy,
-                 66, 56.5, 120, V, color='FFECEAE5', icon_key='flat_#eceae5')
-    custom_piece('jd_b100_cushion', f'B100-Pro电竞椅云白网布座靠（{label}）', chair_cx, cy,
-                 49.5, 56.5, 76, V, color='FFF2F0EA', elevation=44,
+    # JD Jingzao B100-Pro ergonomic chair (cloud white, elastic lumbar pillow).
+    # Chairs now sit west of the east-wall desks facing east toward the screens.
+    custom_piece('jd_b100_base', f'B100-Pro电竞椅底座（{label}）', DESK_CHAIR_CX, cy,
+                 66, 66, 12, 3 * V, color='FF3F4140', icon_key='disc_#3f4140')
+    custom_piece('jd_b100_frame', f'B100-Pro电竞椅云白框架（{label}）', DESK_CHAIR_CX, cy,
+                 66, 56.5, 120, 3 * V, color='FFECEAE5', icon_key='flat_#eceae5')
+    custom_piece('jd_b100_cushion', f'B100-Pro电竞椅云白网布座靠（{label}）', DESK_CHAIR_CX, cy,
+                 49.5, 56.5, 76, 3 * V, color='FFF2F0EA', elevation=44,
                  icon_key='flat_#f2f0ea')
-    # No desktop rack (wall pegboard + shelf instead). Monitor stays near the
-    # rear edge; keyboard/mouse/chair move +5 cm with the new front edge.
-    # North desk: fixed desktop PC station (tower at the north outer end,
-    # keyboard + mouse on desk). South desk: no tower / no fixed external
-    # keyboard or mouse — an open laptop sits toward the south side and the
-    # rest of the 1.4 m desk stays usable for laptop, iPad or craft work.
-    piece('flatTV', f'已有27英寸电竞显示器（{label}）', 362.3, cy, 58, 15, 36, 3 * V,
+    # Existing 27-inch monitor near the east-wall rear edge; north desk has the
+    # desktop PC/keyboard/mouse, south desk keeps only the open laptop / craft zone.
+    # Mirror the old west-wall arrangement through the room centreline (x=464.3).
+    piece('flatTV', f'已有27英寸电竞显示器（{label}）', 566.3, cy, 58, 15, 36, V,
           elevation=DESK_TOP_ELEV + 2)
     if label == '北位':
-        custom_piece('prim_box', f'已有键盘（{label}）', 391.6 + DESK_FRONT_SHIFT, cy,
-                     50, 16, 2, 3 * V, color=CHARCOAL,
+        custom_piece('prim_box', f'已有键盘（{label}）', 533.41, cy,
+                     50, 16, 2, V, color=CHARCOAL,
                      elevation=DESK_TOP_ELEV + 2, icon_key='flat_#3f4140')
-        custom_piece('prim_box', '电脑主机（北位）', 372.24, cy - 57.0 / S,
-                     20, 42, 45, 3 * V, color=CHARCOAL,
+        custom_piece('prim_box', '电脑主机（北位）', 556.36, cy - 57.0 / S,
+                     20, 42, 45, V, color=CHARCOAL,
                      elevation=DESK_TOP_ELEV + 2, icon_key='flat_#3f4140')
-        custom_piece('prim_box', f'鼠标（{label}）', 398.6 + DESK_FRONT_SHIFT,
-                     cy - 34.0 / S, 6, 10, 2, 3 * V, color=CHARCOAL,
+        custom_piece('prim_box', f'鼠标（{label}）', 526.41,
+                     cy - 34.0 / S, 6, 10, 2, V, color=CHARCOAL,
                      elevation=DESK_TOP_ELEV + 2, icon_key='flat_#3f4140')
     else:
         laptop_y = cy + 35.0 / S
-        custom_piece('prim_box', '笔记本底座（南位）', 380.2 + DESK_FRONT_SHIFT,
-                     laptop_y, 32, 22, 1.5, 3 * V, color='FFC9CBC8',
+        custom_piece('prim_box', '笔记本底座（南位）', 544.81,
+                     laptop_y, 32, 22, 1.5, V, color='FFC9CBC8',
                      elevation=DESK_TOP_ELEV + 2, icon_key='flat_#c9cbc8')
-        custom_piece('prim_box', '笔记本屏幕（南位）', 372.7 + DESK_FRONT_SHIFT,
-                     laptop_y, 32, 1.0, 21, 3 * V, color=CHARCOAL,
+        custom_piece('prim_box', '笔记本屏幕（南位）', 552.31,
+                     laptop_y, 32, 1.0, 21, V, color=CHARCOAL,
                      elevation=DESK_TOP_ELEV + 3.5, icon_key='flat_#3f4140')
-        custom_piece('prim_box', '笔记本屏幕面（南位）', 373.35 + DESK_FRONT_SHIFT,
-                     laptop_y, 29, 0.25, 17.5, 3 * V, color='FFB7C0BA',
+        custom_piece('prim_box', '笔记本屏幕面（南位）', 551.66,
+                     laptop_y, 29, 0.25, 17.5, V, color='FFB7C0BA',
                      elevation=DESK_TOP_ELEV + 4.8, icon_key='flat_#b7c0ba')
 
 # JD Jingzao 1.8 m pull-out sofa bed (green cat-scratch fabric), closed
-# 184 x 93 x 99 cm on the east wall, pushed south to the south wall inner face
-# y=812. Local back (-Z) sits against the east wall (angle V). The pull-out bed
-# adds ~100 cm depth toward the room when opened (unfolded depth about 193 cm).
+# 184 x 93 x 99 cm on the WEST wall after the layout swap; back against x=355.
+# A 12 cm north shift from the south wall keeps the west-wall sofa from the
+# south-west window / full-height curtain stack (window starts near x=406.5).
+SOFA_SOUTH_GAP = 12.0
 SOFA_LEN = 184.0
 SOFA_DEPTH = 93.0
 SOFA_H = 99.0
-SOFA_Y = 812.0 - (SOFA_LEN / 2.0) / S
-SOFA_CX = 573.6 - (SOFA_DEPTH / 2.0) / S
+SOFA_Y = 812.0 - SOFA_SOUTH_GAP / S - (SOFA_LEN / 2.0) / S
+SOFA_CX = 355.0 + (SOFA_DEPTH / 2.0) / S
 custom_piece('compact_soft', '京东京造1.8m抽拉沙发床184×93（收起）', SOFA_CX, SOFA_Y,
-             SOFA_LEN, SOFA_DEPTH, SOFA_H, V, color='FF6E876B')
+             SOFA_LEN, SOFA_DEPTH, SOFA_H, 3 * V, color='FF6E876B')
 # Integrated rubberwood armrest side table (folded flat inside the north arm;
-# unfolding extends the overall length to 207 cm, so it must stay folded with
-# the 2 cm-clear north side rack unless the rack is moved farther north).
+# unfolding extends the overall length to 207 cm).
 tray_y = SOFA_Y - ((SOFA_LEN - 19.0) / 2.0) / S
-tray_x = 573.6 - (39.0 / 2.0) / S
-custom_piece('prim_box', '沙发扶手橡胶木边几39×19（收拢）', tray_x, tray_y, 19, 39, 2, V,
+tray_x = 355.0 + (39.0 / 2.0) / S
+custom_piece('prim_box', '沙发扶手橡胶木边几39×19（收拢）', tray_x, tray_y, 19, 39, 2, 3 * V,
              color=OAK, elevation=60, icon_key='flat_#d8cbb8')
-custom_piece('prim_box', '沙发搭毯', SOFA_CX - 4.7, SOFA_Y - 34.6, 55, 38, 2, V,
+custom_piece('prim_box', '沙发搭毯', SOFA_CX + 4.7, SOFA_Y - 34.6, 55, 38, 2, 3 * V,
              color=WARM_WHITE, elevation=47, icon_key='flat_#f5f3ef')
 
 # One tall side shelf 30 x 24 x 110 and one round bin on the north side of the
-# sofa (south side is against the south wall). Rack is 2 cm clear of the sofa;
-# the bin sits in front of the rack and stays behind the sofa front line.
+# sofa on the west wall (2 cm clear of the sofa; bin sits in front of the rack).
 SOFA_N = SOFA_Y - (SOFA_LEN / 2.0) / S
 RACK_W = 30.0
 RACK_D = 24.0
 RACK_H = 110.0
 RACK_Y = SOFA_N - 2.0 / S - (RACK_W / 2.0) / S
-RACK_CX = 573.6 - (RACK_D / 2.0) / S
+RACK_CX = 355.0 + (RACK_D / 2.0) / S
 custom_piece('side_rack', '沙发北侧高置物架30×24×110', RACK_CX, RACK_Y,
-             RACK_W, RACK_D, RACK_H, V, color=OAK, icon_key='side_rack')
-BIN_X = RACK_CX - (RACK_D / 2.0) / S - 10.0 / S - 1.0 / S
+             RACK_W, RACK_D, RACK_H, 3 * V, color=OAK, icon_key='side_rack')
+BIN_X = RACK_CX + (RACK_D / 2.0) / S + 10.0 / S + 1.0 / S
 custom_piece('prim_cyl', '沙发北侧垃圾桶', BIN_X, RACK_Y, 20, 20, 28, 0,
              color=STONE_LIGHT, icon_key='disc_#e4e1d9')
 custom_piece('prim_cyl', '沙发北侧垃圾桶盖', BIN_X, RACK_Y, 21, 21, 2, 0,
              color=CHARCOAL, elevation=28, icon_key='disc_#3f4140')
 
-# Double wall shelf 180 x 22 cm above the sofa on the EAST wall.
-# South end stops 5 cm from the south wall; rack top is 110 cm, lower shelf 150 cm.
-# AC (bottom 225 cm) mounts above this shelf at the SE corner; upper shelf top is
-# 186 cm, leaving 39 cm clear (keep top-shelf objects <= 30 cm).
-SOFA_SHELF_CX = 573.6 - 11.0 / S
-SOFA_SHELF_Y = 812.0 - (5.0 + 90.0) / S
+# Double wall shelf 180 x 22 cm above the sofa on the WEST wall, centred on the
+# sofa (90 cm each side); lower shelf 150 cm, upper shelf bottom 183 cm.
+# AC stays on the EAST wall SE corner (bottom 225 cm); the EAST desk shelves
+# top out near 181 cm (44 cm clearance). This sofa shelf is on the opposite wall.
+SOFA_SHELF_CX = 355.0 + 11.0 / S
+SOFA_SHELF_Y = SOFA_Y
 for label, elev in (('下层', 150), ('上层', 183)):
-    custom_piece('prim_box', f'180×22沙发上方壁挂层板（{label}）', SOFA_SHELF_CX, SOFA_SHELF_Y, 180, 22, 3, V,
+    custom_piece('prim_box', f'180×22沙发上方壁挂层板（{label}）', SOFA_SHELF_CX, SOFA_SHELF_Y, 180, 22, 3, 3 * V,
                  color=OAK, elevation=elev, icon_key='flat_#d8cbb8')
 
 # Full-wall pegboard on the NORTH wall (main wall x355..489.5 at y596):
@@ -1454,29 +1451,29 @@ peg_x, peg_y = wall_center(422.0, 596.0, 0, 2.0)
 custom_piece('prim_box', '北墙整墙洞洞板', peg_x, peg_y, 185, 2, 270, 0,
              color=SAGE, elevation=5, icon_key='pegboard', extra="shininess='0'")
 
-# No desktop racks. On the WEST wall above each desk: one 100 x 60 cm wood
-# pegboard (elevation 115-175 cm; monitor top is 111 cm, 4 cm clear of the
-# panel and 2 cm clear of the frame at 113 cm) plus one 110 x 22 cm wall
-# shelf above it at elevation 178 cm. AC is on the opposite east wall.
-for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
-    frame_px, frame_py = wall_center(355.0, cy, 3 * V, 2.0)
+# No desktop racks. Above each EAST-wall desk: one 100 x 60 cm wood pegboard
+# (elevation 115-175 cm; monitor top ~111 cm; frame 113 cm) plus one 110 x 22 cm
+# wall shelf above it at elevation 178 cm. Decor goes on the north shelf only;
+# the south shelf sits below the SE-corner AC (bottom 225 cm) and stays clear.
+for label, cy, desk_len in DESK_LAYOUT:
+    frame_px, frame_py = wall_center(573.6, cy, V, 2.0)
     custom_piece('prim_box', f'书桌上方洞洞板框（{label}）', frame_px, frame_py,
-                 104, 2, 64, 3 * V, color=CHARCOAL, elevation=113,
+                 104, 2, 64, V, color=CHARCOAL, elevation=113,
                  icon_key='flat_#3f4140')
-    peg_px, peg_py = wall_center(355.0, cy, 3 * V, 5.5)
+    peg_px, peg_py = wall_center(573.6, cy, V, 5.5)
     custom_piece('prim_box', f'书桌上方墙面洞洞板（{label}）', peg_px, peg_py,
-                 100, 1.5, 60, 3 * V, color=WARM_WHITE, elevation=115,
+                 100, 1.5, 60, V, color=WARM_WHITE, elevation=115,
                  icon_key='pegboard_wood', extra="shininess='0'")
-    shelf_px, shelf_py = wall_center(355.0, cy, 3 * V, 22.0)
+    shelf_px, shelf_py = wall_center(573.6, cy, V, 22.0)
     custom_piece('prim_box', f'书桌上方壁挂置物架（{label}）', shelf_px, shelf_py,
-                 110, 22, 3, 3 * V, color=OAK, elevation=178, icon_key='flat_#d8cbb8')
-piece('plant', '书桌置物架绿植', 355.0 + 11.0 / S, DESK_YNS - 34.0 / S,
+                 110, 22, 3, V, color=OAK, elevation=178, icon_key='flat_#d8cbb8')
+piece('plant', '书桌置物架绿植', 573.6 - 11.0 / S, DESK_Y_N - 30.0 / S,
       18, 18, 24, 0, elevation=181)
-for i, (off, col) in enumerate([(-22, 'FF8B7A65'), (-16, SAGE), (-10, STONE_LIGHT)]):
-    custom_piece('prim_box', f'书桌置物架书本{i+1}', 355.0 + 11.0 / S, DESK_YS + off / S,
+for i, (off, col) in enumerate([(18, 'FF8B7A65'), (28, SAGE), (38, STONE_LIGHT)]):
+    custom_piece('prim_box', f'书桌置物架书本{i+1}', 573.6 - 11.0 / S, DESK_Y_N + off / S,
                  10, 8, 20, V, color=col, elevation=181, icon_key='flat_#' + col[2:].lower())
 # AC at the east wall SE corner per field photo, bottom 225 cm. South end stops 15 cm
-# from the south wall; the new south-wall hole sits at the window's upper-left corner.
+# from the south wall; the field hole sits at the south-wall window's upper-left corner.
 wall_ac('电竞房壁挂空调', 573.6, 772.5, V)
 
 # --- Gaming room lighting plan (already confirmed; see 电竞房.md) ---
@@ -1486,17 +1483,17 @@ custom_piece('prim_cyl', '电竞房全光谱吸顶灯（40cm·可换光源）', 
 custom_piece('prim_cyl', '电竞房吸顶灯柔光罩', 464.3, 704.0, 34, 34, 1, 0,
              color='FFFFFBF2', elevation=274, icon_key='disc_#fffbf2')
 # 2) 4000K screen bars on the top edge of each 27-inch monitor, plus diffuser strip.
-for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
-    custom_piece('prim_box', f'屏幕挂灯（{label}·USB-C 4000K）', 363.2, cy, 50, 5, 2, 3 * V,
+for label, cy, desk_len in DESK_LAYOUT:
+    custom_piece('prim_box', f'屏幕挂灯（{label}·USB-C 4000K）', 565.4, cy, 50, 5, 2, V,
                  color=CHARCOAL, elevation=111, icon_key='flat_#3f4140')
-    custom_piece('prim_box', f'屏幕挂灯发光面（{label}）', 363.2, cy, 46, 1.2, 0.4, 3 * V,
+    custom_piece('prim_box', f'屏幕挂灯发光面（{label}）', 565.4, cy, 46, 1.2, 0.4, V,
                  color='FFFFF3DF', elevation=110.6, icon_key='flat_#fff3df')
-# 3) Hidden 3000K LED strips under the two west desk shelves, near the wall.
-for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
-    custom_piece('prim_box', f'桌上层板灯带（{label}·24V 3000K）', 355.0 + 1.5 / S, cy, 100, 2, 1.2, 3 * V,
+# 3) Hidden 3000K LED strips under the two EAST desk shelves, near the wall.
+for label, cy, desk_len in DESK_LAYOUT:
+    custom_piece('prim_box', f'桌上层板灯带（{label}·24V 3000K）', 573.6 - 1.5 / S, cy, 100, 2, 1.2, V,
                  color='FFE8C6A0', elevation=176.8, icon_key='flat_#e8c6a0')
-# 4) Hidden 3000K LED strip under the lower sofa shelf on the east wall.
-custom_piece('prim_box', '沙发层板灯带（24V 3000K）', 573.6 - 1.5 / S, SOFA_SHELF_Y, 160, 2, 1.2, V,
+# 4) Hidden 3000K LED strip under the lower sofa shelf on the WEST wall.
+custom_piece('prim_box', '沙发层板灯带（24V 3000K）', 355.0 + 1.5 / S, SOFA_SHELF_Y, 160, 2, 1.2, 3 * V,
              color='FFE8C6A0', elevation=148.8, icon_key='flat_#e8c6a0')
 # 5) Entry motion-sensor wall light above the door; keeps door swing and walkway clear.
 custom_piece('prim_box', '门廊感应灯（3000–3500K·USB-C/DC）', 530.5, 533.0 + 1.5 / S, 30, 3, 5, 0,
@@ -1504,8 +1501,8 @@ custom_piece('prim_box', '门廊感应灯（3000–3500K·USB-C/DC）', 530.5, 5
 custom_piece('prim_box', '门廊感应灯头', 530.5, 533.0 + 3.0 / S, 4, 1, 2, 0,
              color=CHARCOAL, elevation=227, icon_key='flat_#3f4140')
 # 6) Optional low-saturation RGBWW bias strips behind monitors on the desk rear edge.
-for label, cy in (('北位', DESK_YNS), ('南位', DESK_YS)):
-    custom_piece('prim_box', f'显示器背面氛围灯带（{label}·24V RGBWW可选）', 355.0 + 1.8 / S, cy, 120, 1.2, 1.2, 3 * V,
+for label, cy, desk_len in DESK_LAYOUT:
+    custom_piece('prim_box', f'显示器背面氛围灯带（{label}·24V RGBWW可选）', 573.6 - 1.8 / S, cy, 120, 1.2, 1.2, V,
                  color='FF8FB9AD', elevation=75.0, icon_key='flat_#8fb9ad')
 
 # ----------------------------- 主卧 / Bedroom A --------------------------------
