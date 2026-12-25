@@ -1336,30 +1336,31 @@ for name, (px, py, w, ang, elev) in {
 wall_ac('宠物房壁挂空调', 370, 428.039, math.pi)
 
 # ----------------------------- 书房（电竞房）/ Bedroom B ----------------------
-# Field-survey swap (2026-12-25): two straight JD Jingzao Titan A3 desks now sit
-# on the EAST wall — 1.4 m north station (PC) + 1.2 m south station (laptop /
-# craft), 2 cm apart, south edge 5 cm clear of the south wall / curtain-side
-# zone and about 34 cm clear of the main north wall at the entry side. The
-# former west-wall side now carries the JD 1.8 m pull-out sofa bed, its double
-# wall shelves, north-side tall rack and bin. No L-desk.
+# Field-survey swap (2026-12-25): one 2.0 m two-section double gaming desk now
+# sits on the EAST wall — two 1.0 m tabletop sections over one steel frame.
+# North station is the PC zone, south station the laptop / craft zone. South
+# edge 5 cm clear of the south wall / curtain-side zone and about 96 cm clear
+# of the main north wall at the entry side. The former west-wall side carries
+# the JD 1.8 m pull-out sofa bed, its double wall shelves, north-side tall rack
+# and bin. No L-desk and no separate desks.
 DESK_SOUTH_MARGIN = 5.0
-DESK_GAP = 2.0
-DESK_LEN_N = 140.0
-DESK_LEN_S = 120.0
+DESK_LEN = 200.0
+DESK_SEGMENT = 100.0
 DESK_DEPTH = 75.0
-DESK_Y_S = 812.0 - DESK_SOUTH_MARGIN / S - (DESK_LEN_S / 2.0) / S
-DESK_Y_N = DESK_Y_S - (DESK_LEN_S / 2.0 + DESK_GAP + DESK_LEN_N / 2.0) / S
-DESK_MID = (DESK_Y_N + DESK_Y_S) / 2.0
+DESK_CENTER_Y = 812.0 - (DESK_SOUTH_MARGIN + DESK_LEN / 2.0) / S
+DESK_Y_N = DESK_CENTER_Y - (DESK_SEGMENT / 2.0) / S
+DESK_Y_S = DESK_CENTER_Y + (DESK_SEGMENT / 2.0) / S
+DESK_MID = DESK_CENTER_Y
 DESK_CX = 573.6 - (DESK_DEPTH / 2.0) / S
 DESK_FRONT = 573.6 - DESK_DEPTH / S
 DESK_CHAIR_CX = DESK_CX - 46.35  # mirror of former west-wall chair spacing
 DESK_TOP_ELEV = 73.0             # +2 cm top = 75 cm
-DESK_LAYOUT = (('北位', DESK_Y_N, DESK_LEN_N), ('南位', DESK_Y_S, DESK_LEN_S))
+DESK_LAYOUT = (('北段', DESK_Y_N, DESK_SEGMENT), ('南段', DESK_Y_S, DESK_SEGMENT))
+custom_piece('jd_titan_a3_frame', '2.0m二段分板双人桌钢架（200×75）', DESK_CX, DESK_CENTER_Y,
+             DESK_LEN, DESK_DEPTH, 73, V, color='FF34373B',
+             icon_key='titan_desk_frame')
 for label, cy, desk_len in DESK_LAYOUT:
-    custom_piece('jd_titan_a3_frame', f'泰坦A3电竞桌X钢架（{label}）', DESK_CX, cy,
-                 desk_len, DESK_DEPTH, 73, V, color='FF34373B',
-                 icon_key='titan_desk_frame')
-    custom_piece('prim_box', f'泰坦A3黑碳纤维纹桌面（{label}）', DESK_CX, cy,
+    custom_piece('prim_box', f'2.0m双人桌黑碳纤维纹桌面（{label} 100×75）', DESK_CX, cy,
                  desk_len, DESK_DEPTH, 2, V, color='FF1B1E22',
                  elevation=DESK_TOP_ELEV, icon_key='titan_desk_top')
     # JD Jingzao B100-Pro ergonomic chair (cloud white, elastic lumbar pillow).
@@ -1371,30 +1372,30 @@ for label, cy, desk_len in DESK_LAYOUT:
     custom_piece('jd_b100_cushion', f'B100-Pro电竞椅云白网布座靠（{label}）', DESK_CHAIR_CX, cy,
                  49.5, 56.5, 76, 3 * V, color='FFF2F0EA', elevation=44,
                  icon_key='flat_#f2f0ea')
-    # Existing 27-inch monitor near the east-wall rear edge; north desk has the
-    # desktop PC/keyboard/mouse, south desk keeps only the open laptop / craft zone.
+    # Existing 27-inch monitor near the east-wall rear edge; north station has the
+    # desktop PC/keyboard/mouse, south station keeps only the open laptop / craft zone.
     # Mirror the old west-wall arrangement through the room centreline (x=464.3).
     piece('flatTV', f'已有27英寸电竞显示器（{label}）', 566.3, cy, 58, 15, 36, V,
           elevation=DESK_TOP_ELEV + 2)
-    if label == '北位':
+    if label == '北段':
         custom_piece('prim_box', f'已有键盘（{label}）', 533.41, cy,
                      50, 16, 2, V, color=CHARCOAL,
                      elevation=DESK_TOP_ELEV + 2, icon_key='flat_#3f4140')
-        custom_piece('prim_box', '电脑主机（北位）', 556.36, cy - 57.0 / S,
+        custom_piece('prim_box', f'电脑主机（{label}）', 556.36, cy - 39.5 / S,
                      20, 42, 45, V, color=CHARCOAL,
                      elevation=DESK_TOP_ELEV + 2, icon_key='flat_#3f4140')
         custom_piece('prim_box', f'鼠标（{label}）', 526.41,
                      cy - 34.0 / S, 6, 10, 2, V, color=CHARCOAL,
                      elevation=DESK_TOP_ELEV + 2, icon_key='flat_#3f4140')
     else:
-        laptop_y = cy + 35.0 / S
-        custom_piece('prim_box', '笔记本底座（南位）', 544.81,
+        laptop_y = cy + 20.0 / S
+        custom_piece('prim_box', f'笔记本底座（{label}）', 544.81,
                      laptop_y, 32, 22, 1.5, V, color='FFC9CBC8',
                      elevation=DESK_TOP_ELEV + 2, icon_key='flat_#c9cbc8')
-        custom_piece('prim_box', '笔记本屏幕（南位）', 552.31,
+        custom_piece('prim_box', f'笔记本屏幕（{label}）', 552.31,
                      laptop_y, 32, 1.0, 21, V, color=CHARCOAL,
                      elevation=DESK_TOP_ELEV + 3.5, icon_key='flat_#3f4140')
-        custom_piece('prim_box', '笔记本屏幕面（南位）', 551.66,
+        custom_piece('prim_box', f'笔记本屏幕面（{label}）', 551.66,
                      laptop_y, 29, 0.25, 17.5, V, color='FFB7C0BA',
                      elevation=DESK_TOP_ELEV + 4.8, icon_key='flat_#b7c0ba')
 
@@ -1451,22 +1452,23 @@ peg_x, peg_y = wall_center(422.0, 596.0, 0, 2.0)
 custom_piece('prim_box', '北墙整墙洞洞板', peg_x, peg_y, 185, 2, 270, 0,
              color=SAGE, elevation=5, icon_key='pegboard', extra="shininess='0'")
 
-# No desktop racks. Above each EAST-wall desk: one 100 x 60 cm wood pegboard
-# (elevation 115-175 cm; monitor top ~111 cm; frame 113 cm) plus one 110 x 22 cm
-# wall shelf above it at elevation 178 cm. Decor goes on the north shelf only;
-# the south shelf sits below the SE-corner AC (bottom 225 cm) and stays clear.
+# No desktop racks. Above the 2.0 m EAST-wall desk: two 100 x 60 cm wood
+# pegboards (one per 1 m station; elevation 115-175 cm; monitor top ~111 cm;
+# frame 113 cm) plus one continuous 200 x 22 cm wall shelf above at elevation
+# 178 cm. Decor goes on the north half; the shelf top is 181 cm, 44 cm below
+# the SE-corner AC (bottom 225 cm), so both stations stay clear.
 for label, cy, desk_len in DESK_LAYOUT:
     frame_px, frame_py = wall_center(573.6, cy, V, 2.0)
-    custom_piece('prim_box', f'书桌上方洞洞板框（{label}）', frame_px, frame_py,
+    custom_piece('prim_box', f'书桌上方洞洞板框（{label}·100×60）', frame_px, frame_py,
                  104, 2, 64, V, color=CHARCOAL, elevation=113,
                  icon_key='flat_#3f4140')
     peg_px, peg_py = wall_center(573.6, cy, V, 5.5)
-    custom_piece('prim_box', f'书桌上方墙面洞洞板（{label}）', peg_px, peg_py,
+    custom_piece('prim_box', f'书桌上方墙面洞洞板（{label}·100×60）', peg_px, peg_py,
                  100, 1.5, 60, V, color=WARM_WHITE, elevation=115,
                  icon_key='pegboard_wood', extra="shininess='0'")
-    shelf_px, shelf_py = wall_center(573.6, cy, V, 22.0)
-    custom_piece('prim_box', f'书桌上方壁挂置物架（{label}）', shelf_px, shelf_py,
-                 110, 22, 3, V, color=OAK, elevation=178, icon_key='flat_#d8cbb8')
+shelf_px, shelf_py = wall_center(573.6, DESK_CENTER_Y, V, 22.0)
+custom_piece('prim_box', '书桌上方通长壁挂置物架（200×22）', shelf_px, shelf_py,
+             200, 22, 3, V, color=OAK, elevation=178, icon_key='flat_#d8cbb8')
 piece('plant', '书桌置物架绿植', 573.6 - 11.0 / S, DESK_Y_N - 30.0 / S,
       18, 18, 24, 0, elevation=181)
 for i, (off, col) in enumerate([(18, 'FF8B7A65'), (28, SAGE), (38, STONE_LIGHT)]):
